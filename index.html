@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <title>Q4X Flight School</title>
 <meta name="claude:search" content="A 3D drone flight simulator game that teaches children to fly the Q4X quadcopter before they fly the real one. The player works a copy of the white gamepad-style controller through twelve short lessons, then pops balloons in free flight or races through gates on five tracks against the clock, with a shared top three for each track. Wind can be switched on for a harder flight. The whole game is in Finnish and English. Sunny garden scene with a toy-like drone. Also: quadcopter trainer, RC drone practice game.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light;--ink:#1d2430;--soft:#525c6b;--paper:#fff;--coral:#e8432e;--coral-d:#c23220;--sun:#ffd23f;--shell:#f7f5f1;--shell-d:#d9d4cb;--well:#262b34;--line:#e4e0d8;--w:min(100vw,600px,68vh);--u:calc(var(--w)/100);--s:calc(var(--u)*30);--b:calc(var(--u)*10.6)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
-body{background:#8fd0f5;color:var(--ink);font:500 16px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body,#home,#card,#ohje{touch-action:pan-x pan-y}#cv,#hud{touch-action:none} /* scrolling, but no zooming */
+body{background:#8fd0f5;color:var(--ink);font:500 16px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:pan-x pan-y}
 button:focus-visible,summary:focus-visible{outline:3px solid #0a63c9;outline-offset:2px}
 [hidden]{display:none!important}
 h1,h2,h3,p{margin:0}
@@ -114,7 +115,7 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1;font-weight:600}
 #top li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:46px;padding:0 12px;border-radius:12px;background:var(--shell);font-variant-numeric:tabular-nums}
 #top li.new{background:#fff0c2}#top li b{font-size:20px;color:var(--coral-d)}
 #nick{margin:8px 0 0}
-#top input{font:inherit;width:100%;min-height:40px;border:2px solid #b08a1e;border-radius:10px;padding:0 10px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+#top input{font:inherit;font-size:max(16px,1em);width:100%;min-height:40px;border:2px solid #b08a1e;border-radius:10px;padding:0 10px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
 #top input:focus-visible{outline:3px solid #0a63c9}
 #clock{font-size:clamp(26px,5vw,36px);line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
 #big{position:fixed;left:0;right:0;top:32%;text-align:center;font-size:min(22vw,24vh,150px);line-height:1;font-weight:600;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;pointer-events:none}
@@ -735,6 +736,14 @@ function home(){ S.mode='home';hint();$('home').hidden=false;$('hud').hidden=$('
   cam.snap=true;fit() }
 
 /* ---------- controller input ---------- */
+// iPhones can zoom in spite of touch-action: two thumbs count as a pinch, quick taps as a double tap
+{const stop=e=>{if(e.cancelable)e.preventDefault()},on=(t,f)=>document.addEventListener(t,f,{passive:false});let last=0;
+  for(const t of['gesturestart','gesturechange','gestureend'])on(t,stop);
+  on('touchmove',e=>{if(e.touches.length>1||e.target.closest('#tx,#cv'))stop(e)});
+  on('touchend',e=>{const quick=e.timeStamp-last<400,b=e.target.closest('#tx button,#hud button');last=e.timeStamp;
+    // a cancelled touch makes no click, and iPhones make none while another finger holds a stick
+    if(b){const p=e.changedTouches[0],u=document.elementFromPoint(p.clientX,p.clientY);stop(e);if(u&&b.contains(u))b.click()}
+    else if(e.target.closest('#tx,#cv')||quick&&!e.target.closest('button,input,summary,a'))stop(e)})}
 const drag={sl:null,sr:null}, keys=new Set();
 for(const id of['sl','sr']){const el=$(id);
   const mv=e=>{if(drag[id]!==e.pointerId)return;const r=el.getBoundingClientRect(),R=r.width*.34;let x=(e.clientX-r.left-r.width/2)/R,y=-(e.clientY-r.top-r.height/2)/R;

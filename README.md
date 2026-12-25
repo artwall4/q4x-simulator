@@ -18,7 +18,7 @@ Every device keeps its own times. On the claude.ai page they are also shared thr
 1. In the [Firebase console](https://console.firebase.google.com/), create a project. The free Spark plan is enough, and Google Analytics is not needed.
 2. Open **Databases & Storage > Firestore** and choose **Create database**. Pick a location in Europe and **production mode**.
 3. Open the **Rules** tab, replace everything with the contents of `firestore.rules`, and choose **Publish**.
-4. In **Project settings > Your apps**, add a web app. Copy `projectId` and `apiKey` from the config it shows into the `FIREBASE` line in `index.html`.
+4. In **Project settings > Your apps**, add a web app. Put its `projectId` and `apiKey` into the `FIREBASE` line in `index.html`. (Done for the project `q4x-simulator`.)
 
 The two values are not secrets, since every visitor's browser gets them. The rules decide what visitors can do: read three times per track and add a time with a nickname of at most 12 letters and numbers. Nobody can change or delete a time through the game. To remove one, delete its document under `tracks > (track number) > times` in the console. Tracks are numbered from 0, and a `w` means wind.
 
