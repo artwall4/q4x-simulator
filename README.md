@@ -22,4 +22,6 @@ Every device keeps its own times. On the claude.ai page they are also shared thr
 
 The two values are not secrets, since every visitor's browser gets them. The rules decide what visitors can do: read three times per track and add a time with a nickname of at most 12 letters and numbers. Nobody can change or delete a time through the game. To remove one, delete its document under `tracks > (track number) > times` in the console. Tracks are numbered from 0, and a `w` means wind.
 
-The rules block common rude words in Finnish and English, and times that are impossibly fast. They can't catch every rude name or prove that a time was really flown.
+The rules block common rude words in Finnish and English, and times faster than the drone can physically fly. The limits are `min` in `RACES` in `index.html` and `fastest()` in `firestore.rules`; keep them the same.
+
+The game also refuses a time if the drone jumped, skipped a gate or changed the clock. It only sends times flown since the page was opened, and times edited in the browser storage are noticed and not shown. A skilled person can still send a made-up time that is slower than the limit, because every check runs in the player's own browser. Only a server that replays each flight could stop that.

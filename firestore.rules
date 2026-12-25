@@ -2,9 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Fastest believable time on each track, in seconds. "w" is the same track with wind.
+    // Just under the fastest time the drone can physically fly on each track, in seconds, worked out from the
+    // game's own flight model. "w" is the same track with wind. The same numbers are in RACES in index.html.
     function fastest() {
-      return {'0': 5, '1': 7, '2': 9, '3': 12, '4': 9, '0w': 5, '1w': 7, '2w': 9, '3w': 12, '4w': 9};
+      return {'0': 8.6, '1': 11, '2': 14.5, '3': 18.2, '4': 20.6, '0w': 7.3, '1w': 9.3, '2w': 12.3, '3w': 15.1, '4w': 16.4};
     }
 
     // Digits used as letters are read as letters, and spaces and hyphens are skipped.

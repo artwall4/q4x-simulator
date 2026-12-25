@@ -215,6 +215,7 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1;font-weight:600}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+(()=>{ // nothing inside can be reached from the browser console
 {
 const $=i=>document.getElementById(i), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), T=self.THREE;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -243,6 +244,8 @@ const FI={
   "A new record!": "Uusi ennätys!",
   "You made the top 3!": "Pääsit kolmen parhaan joukkoon!",
   "Top 3 needs": "Kolmen parhaan joukkoon vaaditaan",
+  "This time does not count": "Tätä aikaa ei lasketa",
+  "The drone cannot fly that fast, so the time was not saved.": "Kopteri ei pysty lentämään näin nopeasti, joten aikaa ei tallennettu.",
   "Nickname": "Nimimerkki",
   "The three best times on each track are saved on this device.": "Kunkin radan kolme parasta aikaa tallentuvat tähän laitteeseen.",
   "The top 3 is shared between devices.": "Kolmen parhaan lista on yhteinen eri laitteille.",
@@ -435,7 +438,11 @@ const fixed=[]; // texts and labels that stand in the page itself
 function translate(){document.documentElement.lang=save.lang;fixed.forEach(f=>f());document.querySelectorAll('.lang').forEach(b=>{b.textContent=save.lang==='fi'?'In English':'Suomeksi';b.lang=save.lang==='fi'?'en':'fi'});document.querySelectorAll('#ohje main').forEach(m=>m.classList.toggle('now',m.lang===save.lang))}
 // one best time per track was saved before the top three existed
 for(const k in save.best||{})save.top[k]=save.top[k]||[{n:'',t:save.best[k]}];delete save.best;
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+// Every saved time carries a seal made from its contents, so a time edited in the browser's storage is noticed
+// and set aside. It is a lock for the curious, not for an expert, who can read this code.
+if(!save.id)save.id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+const seal=(k,q)=>{let a=0x9e3779b9,b=0x41c6ce57;for(const c of ['q4x propeller',save.id,k,q.t,q.n,q.sent?1:0,q.id||''].join('|')){const x=c.codePointAt(0);a=Math.imul(a^x,2654435761);b=Math.imul(b^x,1597334677);a^=b>>>15;b^=a>>>13}return (a>>>0).toString(36)+(b>>>0).toString(36)};
+const store=()=>{for(const k in save.top)for(const q of save.top[k])q.c=seal(k,q);save.sealed=1;try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 
 /* ---------- controller state, numbered as in the manual ---------- */
 const HOVER=.5, CLICK=.02;           // left stick at rest: the drone keeps its height; tilt per trim click
@@ -523,12 +530,15 @@ const L=[
 const FREE={n:'Free flight',axes:'TPRY',free:true,steps:[{say:'Pop the balloons!',ok:()=>false}]};
 
 /* ---------- races: gates are [x, height, z, radius, sideways movement]; gold and silver in seconds ---------- */
+// min: just under the fastest time the drone can physically fly, calm and with wind. It was worked out from
+// phys() with a perfect pilot, so work it out again if a track or the flying changes, and copy it to firestore.rules.
+// old: the same before trim stopped adding speed. Saved times under it cannot be real and are not shown.
 const RACES=[
-{n:'Garden lap',gold:20,silver:36,gates:[[0,1.5,-5,1.5],[4.5,1.5,-9,1.5],[0,1.5,-13.5,1.5],[-3.5,1.5,-8,1.5],[0,1.5,-2,1.5]]},
-{n:'Up and down',gold:25,silver:45,gates:[[0,1.5,-4,1.3],[5,2.5,-7,1.3],[6,3.5,-12,1.3],[0,1.5,-17,1.3],[-4,3.4,-14,1.3],[-2.5,1.4,-8,1.3],[0,2,-2,1.3]]},
-{n:'Slalom',gold:35,silver:62,gates:[[2,1.5,-3,1.15],[-2,1.5,-6,1.15],[2,1.5,-9,1.15],[-2,1.5,-12,1.15],[2,1.5,-15,1.15],[6,2,-18,1.15],[8,2,-10,1.15],[7,1.6,-5,1.15],[0,1.5,-1.5,1.15]]},
-{n:'Around the trees',gold:41,silver:73,gates:[[0,1.5,-4,1],[-6,2.2,-6.5,1],[-11.9,2.2,-12,1],[-8.5,2,-17,1],[-1,3,-18,1],[5,2,-19.5,1],[10,2,-20,1],[12.3,2.4,-16,1],[9,1.5,-10,1],[4,3,-6,1],[0,1.4,-1.5,1]]},
-{n:'Moving gates',gold:50,silver:88,gates:[[0,1.5,-4,1,1.3],[5,2.5,-7,1],[8,1.4,-11,1,1.2],[3,3.6,-14,1],[0,1.3,-18,1,1.5],[-4,3.5,-16,1],[-5,1.4,-7,1,1.2],[-9,2,-5,1],[-4,3.2,-3,1],[1,1.5,-8,1,1.8],[4,2,-4,1],[0,1.5,-1.5,1,1]]}];
+{n:'Garden lap',min:[8.6,7.3],old:5.5,gold:20,silver:36,gates:[[0,1.5,-5,1.5],[4.5,1.5,-9,1.5],[0,1.5,-13.5,1.5],[-3.5,1.5,-8,1.5],[0,1.5,-2,1.5]]},
+{n:'Up and down',min:[11,9.3],old:6.9,gold:25,silver:45,gates:[[0,1.5,-4,1.3],[5,2.5,-7,1.3],[6,3.5,-12,1.3],[0,1.5,-17,1.3],[-4,3.4,-14,1.3],[-2.5,1.4,-8,1.3],[0,2,-2,1.3]]},
+{n:'Slalom',min:[14.5,12.3],old:9.3,gold:35,silver:62,gates:[[2,1.5,-3,1.15],[-2,1.5,-6,1.15],[2,1.5,-9,1.15],[-2,1.5,-12,1.15],[2,1.5,-15,1.15],[6,2,-18,1.15],[8,2,-10,1.15],[7,1.6,-5,1.15],[0,1.5,-1.5,1.15]]},
+{n:'Around the trees',min:[18.2,15.1],old:10.9,gold:41,silver:73,gates:[[0,1.5,-4,1],[-6,2.2,-6.5,1],[-11.9,2.2,-12,1],[-8.5,2,-17,1],[-1,3,-18,1],[5,2,-19.5,1],[10,2,-20,1],[12.3,2.4,-16,1],[9,1.5,-10,1],[4,3,-6,1],[0,1.4,-1.5,1]]},
+{n:'Moving gates',min:[20.6,16.4],old:13.2,gold:50,silver:88,gates:[[0,1.5,-4,1,1.3],[5,2.5,-7,1],[8,1.4,-11,1,1.2],[3,3.6,-14,1],[0,1.3,-18,1,1.5],[-4,3.5,-16,1],[-5,1.4,-7,1,1.2],[-9,2,-5,1],[-4,3.2,-3,1],[1,1.5,-8,1,1.8],[4,2,-4,1],[0,1.5,-1.5,1,1]]}];
 RACES.forEach(l=>{Object.assign(l,{axes:'TPRY',air:true,steps:[{say:'Fly through the yellow gate. The arrow shows the way.',ok:()=>false}]});
   const g=l.gates;g.forEach((q,i)=>{const a=g[i-1]||[0,0,0],b=g[i+1]||q;q.turn=Math.atan2(b[0]-a[0],b[2]-a[2])})}); // each gate faces along the track
 const gateAt=(g,t)=>{const m=(g[4]||0)*Math.sin(t*1.1);return[g[0]+m*Math.cos(g.turn),g[1],g[2]-m*Math.sin(g.turn)]};
@@ -537,13 +547,18 @@ const secs=t=>t.toFixed(2).replace('.',save.lang==='fi'?',':'.')+' s';
 const bestKey=l=>RACES.indexOf(l)+(save.wind?'w':''); // times flown in wind are kept apart
 const medalOf=(l,t)=>t<=l.gold?3:t<=l.silver?2:1;
 const medal=n=>`<svg class="medal" viewBox="0 0 30 34" aria-hidden="true"><path d="M8 1h6l3 10h-6zM22 1h-6l-3 10h6z" fill="${n?'#1f7ae0':'#e4e0d8'}"/><circle cx="15" cy="21" r="11" fill="${['#e4e0d8','#c98146','#b9c0ca','#f2b400'][n]}"/><circle cx="15" cy="21" r="7.500" fill="none" stroke="#fff" stroke-width="1.500" opacity=".75"/></svg>`;
+// a second record of the flight: a race that jumps, skips a gate or changes the clock is not saved
+let rec={};
+const record=()=>{rec={at:null,gates:S.gate,time:S.time,ok:true}};
+function follow(dt){const a=rec.at;if(a&&Math.hypot(S.x-a[0],S.y-a[1],S.z-a[2])>7*(dt+.02))rec.ok=false;
+  rec.at=S.crash||S.reboot?null:[S.x,S.y,S.z];rec.time+=dt;if(Math.abs(rec.time-S.time)>.01||rec.gates!==S.gate)rec.ok=false}
 function race(dt){ // countdown, clock and gates
   const l=S.les,g=l.gates[S.gate];
   if(S.count>0){const a=Math.ceil(S.count);S.count-=dt;const b=Math.ceil(S.count);if(b!==a){beep(b>0?520:1040);$('big').textContent=b>0?b:X('Go!');if(b<=0)setTimeout(()=>{if(S.count<=0)$('big').hidden=true},700)}return}
-  S.time+=dt;$('clock').textContent=secs(S.time);
+  S.time+=dt;follow(dt);$('clock').textContent=secs(S.time);
   const side=gateSide(g,S.time),p=gateAt(g,S.time);
   if(!S.crash&&!S.reboot&&side*S.side<=0&&S.side){
-    if(Math.hypot(S.x-p[0],S.y-p[1],S.z-p[2])<g[3]){world.confetti({x:p[0],y:p[1],z:p[2]});S.gate++;
+    if(Math.hypot(S.x-p[0],S.y-p[1],S.z-p[2])<g[3]){world.confetti({x:p[0],y:p[1],z:p[2]});S.gate++;rec.gates++;
       if(S.gate>=l.gates.length){S.time-=dt*side/(side-S.side);$('clock').textContent=secs(S.time);return raceWon()} // the moment of crossing, between two frames
       beep(660,880);gateText();S.side=gateSide(l.gates[S.gate],S.time);return}
     if(Math.hypot(S.x-p[0],S.z-p[2])<4)note('Missed the gate! Turn back.',1.6)}
@@ -556,16 +571,25 @@ const RUDE=/vittu|vitun|vitut|perkele|saatana|paska|perse|kyrpä|kyrpa|kulli|mul
 const LOOK={0:'o',1:'i',3:'e',4:'a',5:'s',7:'t'}; // digits used as letters
 const nameOk=n=>/^[\p{L}\p{N} -]{0,12}$/u.test(n)&&!/\d{5}/.test(n)&&!RUDE.test(n.toLowerCase().replace(/[013457]/g,c=>LOOK[c]).replace(/[^\p{L}]/gu,''));
 const clean=n=>{n=String(n||'').slice(0,12);return nameOk(n)?n:''};
+// Times that are impossible or were edited are set aside, so they are not shown and take no place. Times saved
+// before there were seals are accepted until February 2027.
+if(!save.top||typeof save.top!=='object')save.top={};
+for(const k in save.top){const l=RACES[parseInt(k)],list=Array.isArray(save.top[k])?save.top[k]:[],fresh=!save.sealed&&Date.now()<Date.UTC(2027,1,1);
+  const good=l?list.filter(q=>q&&q.t>=l.old&&(fresh&&!q.c||q.c===seal(k,q))).slice(0,3):[],odd=list.filter(q=>!good.includes(q));
+  if(odd.length)(save.odd=save.odd||{})[k]=[...(save.odd[k]||[]),...odd].slice(-9);if(l)save.top[k]=good;else delete save.top[k]}
+store();
 // The top three is shared through the page's database where there is one (the claude.ai page, for
 // signed-in people). Each device keeps its own times in one document, top/<device id>, and every
 // device merges them. Without a database, or without the right to save, times stay on this device.
+const flown=new WeakSet(),fresh=q=>!q.sent&&flown.has(q); // only times flown since the page was opened are sent, never ones read from storage
 let others={},shared=false,canSave=false,ownDoc=null,sending=false,timer=0;
 const tidy=d=>{const o={};for(const k in d&&d.top||{})if(Array.isArray(d.top[k]))o[k]=d.top[k].filter(q=>q&&Number.isFinite(q.t)&&q.t>0).slice(0,3).map(q=>({n:clean(q.n),t:q.t}));return o};
-const topOf=k=>[...save.top[k]||[],...Object.values(others).flatMap(o=>o[k]||[])].sort((a,b)=>a.t-b.t).slice(0,3);
+const real=(k,q)=>q.t>=RACES[parseInt(k)].old;
+const topOf=k=>[...save.top[k]||[],...Object.values(others).flatMap(o=>o[k]||[])].filter(q=>real(k,q)).sort((a,b)=>a.t-b.t).slice(0,3);
 const send=()=>{if(canSave&&ownDoc){clearTimeout(timer);timer=setTimeout(sendNow,600)}};
 async function sendNow(){timer=0;if(sending)return send();sending=true;
-  const sent=Object.values(save.top).flat().map(q=>[q,q.n]),top={};for(const k in save.top)top[k]=save.top[k].map(q=>({n:q.n,t:q.t}));
-  try{await ownDoc.set({top});for(const [q,n] of sent)if(q.n===n)q.sent=1;store()}catch(e){if(e&&e.code==='invalid_argument'){canSave=false;shareText()}else if(e&&e.code==='unavailable'&&!timer)timer=setTimeout(sendNow,15000)}
+  const sent=Object.values(save.top).flat().map(q=>[q,q.n]),top={};for(const k in save.top)top[k]=save.top[k].filter(q=>q.sent||fresh(q)).map(q=>({n:q.n,t:q.t}));
+  try{await ownDoc.set({top});for(const [q,n] of sent)if(q.n===n&&fresh(q))q.sent=1;store()}catch(e){if(e&&e.code==='invalid_argument'){canSave=false;shareText()}else if(e&&e.code==='unavailable'&&!timer)timer=setTimeout(sendNow,15000)}
   sending=false}
 function shareText(){$('share').textContent=X(!shared?'The three best times on each track are saved on this device.':canSave?'The top 3 is shared between devices.':'You can see the shared top 3, but your own times stay on this device.')}
 function raceList(){const at=$('races').contains(document.activeElement)&&document.activeElement.dataset.i;
@@ -576,7 +600,9 @@ function raceList(){const at=$('races').contains(document.activeElement)&&docume
 // secrets: the rules decide what a visitor may do. While they are empty, times stay on the device.
 const FIREBASE={projectId:'q4x-simulator',apiKey:'AIzaSyBarq_mnbaPfv7ZP4l16cH0y59ofE6w5uU'};
 const useFire=!self.claude&&!!FIREBASE.projectId&&!!FIREBASE.apiKey;let syncing=null;
-const fire=(path,body)=>fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents${path}${path.includes('?')?'&':'?'}key=${FIREBASE.apiKey}`,{method:'POST',body:JSON.stringify(body)});
+const fire=(path,body)=>fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents${path}${path.includes('?')?'&':'?'}key=${FIREBASE.apiKey}`,{method:'POST',keepalive:true,body:JSON.stringify(body)});
+const post=(k,q)=>{q.id=q.id||Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,'0')).join('');store();return fire(`/tracks/${k}/times?documentId=${q.id}`,{fields:{n:{stringValue:q.n},t:{doubleValue:q.t}}})};
+addEventListener('pagehide',()=>{if(canSave&&useFire)for(const k in save.top)for(const q of save.top[k])if(fresh(q)&&!q.no&&topOf(k).includes(q))post(k,q).catch(()=>{})});
 // Every time is one document, tracks/<track>/times/<id>, that can be added but never changed. It is sent
 // when the player leaves the result, because the nickname is typed there.
 const sync=()=>useFire&&(syncing=syncing||fireSync().catch(()=>{}).finally(()=>{syncing=null}));
@@ -589,30 +615,32 @@ async function fireSync(){const keys=RACES.map(bestKey),got={};
     if(save.top[k])save.top[k]=own.filter(q=>!q.sent||g.some(d=>d.id===q.id)||g.length===3&&q.t>=g[2].t);
     all[k]=g.filter(d=>!own.some(q=>q.id===d.id))}
   const typing=S.mode==='won'&&$('who');
-  if(!typing)for(const k of keys)for(const q of (save.top[k]||[]).filter(q=>!q.sent&&!q.no&&topOf(k).includes(q))){
-    q.id=q.id||Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,'0')).join('');store();
-    const a=await fire(`/tracks/${k}/times?documentId=${q.id}`,{fields:{n:{stringValue:q.n},t:{doubleValue:q.t}}});
+  if(!typing)for(const k of keys)for(const q of (save.top[k]||[]).filter(q=>fresh(q)&&!q.no&&topOf(k).includes(q))){
+    const a=await post(k,q);
     if(a.ok||a.status===409)q.sent=1;else if(a.status===403||a.status===400)q.no=1} // refused by the rules: stays on this device
   store();if(S.mode==='home')raceList()}
 async function connect(){sync();const c=self.claude;if(!c||!c.use)return;
   const db=await c.use('db');if(!db)return;const user=await c.use('user'),may=user?await user.can('data.write'):null;
-  if(!save.id){save.id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');store()}
   ownDoc=db.doc('top/'+save.id);canSave=may!==false;
   db.collection('top').onSnapshot(snap=>{const m=snap.metadata;shared=true;others={};let own=null;
     for(const d of snap.docs)if(d.id===save.id)own=tidy(d.data());else others[d.id]=tidy(d.data());
     if(!m.fromCache&&!m.hasPendingWrites&&!sending&&!timer){
       // a name or time that the owner has changed or removed in the database changes here too
       if(own){for(const k in save.top)save.top[k]=save.top[k].filter(q=>{const o=(own[k]||[]).find(o=>o.t===q.t);if(q.sent&&o)q.n=o.n;return o||!q.sent});store()}
-      if(Object.values(save.top).flat().some(q=>!q.sent))send()}
+      if(Object.values(save.top).flat().some(fresh))send()}
     raceList()},()=>{shared=canSave=false;others={};raceList()})}
-function raceWon(){const l=S.les,k=bestKey(l),own=save.top[k]=save.top[k]||[],t=Math.round(S.time*100)/100,m=medalOf(l,t),old=(topOf(k)[0]||{}).t,rec=old==null||t<old,mine={n:save.name,t};S.mode='won';
+function raceWon(){const l=S.les,k=bestKey(l),own=save.top[k]=save.top[k]||[],t=Math.round(S.time*100)/100,m=medalOf(l,t),old=(topOf(k)[0]||{}).t,best=old==null||t<old,mine={n:save.name,t};S.mode='won';
+  $('cmenu').hidden=l===RACES[RACES.length-1]; // there the main button goes to the menu
+  $('cnext').textContent=X(l===RACES[RACES.length-1]?'Back to menu':'Next race');$('cagain').textContent=X('Race again');
+  if(!rec.ok||t<l.min[save.wind?1:0]){$('top').hidden=$('nick').hidden=true;$('cstars').innerHTML='';$('ctitle').textContent=X('This time does not count');
+    $('ctext').textContent=X('Your time')+': '+secs(t)+'. '+X('The drone cannot fly that fast, so the time was not saved.');$('card').hidden=false;return $('cnext').focus()}
+  flown.add(mine);
   let i=own.findIndex(q=>t<q.t);own.splice(i<0?own.length:i,0,mine);own.length=Math.min(3,own.length);send();
   const top=topOf(k),at=top.indexOf(mine);store();beep(523,659,784,1046);
   $('top').hidden=false;$('top').innerHTML=top.map((q,i)=>`<li${q===mine?' class="new"':''}><b>${i+1}</b>${q===mine?`<input id="who" maxlength="12" autocomplete="off" spellcheck="false" aria-label="${X('Nickname')}" placeholder="${X('Nickname')}" value="${esc(q.n)}">`:`<span>${esc(q.n)||'–'}</span>`}<span>${secs(q.t)}</span></li>`).join('');
   const w=$('who');$('nick').hidden=!w||!canSave;$('nick').textContent=X('Use a nickname, not your real name. Others can see it.');if(w){w.oninput=()=>{const v=w.value.trim(),ok=nameOk(v);mine.n=save.name=ok?v:'';mine.sent=0;$('nick').hidden=ok&&!canSave;$('nick').textContent=X(ok?'Use a nickname, not your real name. Others can see it.':'Choose another nickname. Use letters and numbers, and nothing rude.');store();send()};w.onkeydown=e=>{if(e.key==='Enter')$('cnext').focus(),e.preventDefault()}}
   $('cstars').innerHTML=medal(m);$('ctitle').textContent=X(['','Bronze medal!','Silver medal!','Gold medal!'][m]);
-  $('ctext').textContent=X('Your time')+': '+secs(t)+'. '+(rec?X('A new record!'):at>=0?X('You made the top 3!'):X('Top 3 needs')+' '+secs(top[2].t)+'.')+(m<3?' '+X(m===2?'Gold needs':'Silver needs')+' '+secs(m===2?l.gold:l.silver)+'.':'')+(m<3&&!S.expert?' '+X('Tap the compass button for expert speed.'):'');
-  $('cnext').textContent=X(l===RACES[RACES.length-1]?'Back to menu':'Next race');$('cagain').textContent=X('Race again');$('cmenu').hidden=l===RACES[RACES.length-1]; // there the main button goes to the menu
+  $('ctext').textContent=X('Your time')+': '+secs(t)+'. '+(best?X('A new record!'):at>=0?X('You made the top 3!'):X('Top 3 needs')+' '+secs(top[2].t)+'.')+(m<3?' '+X(m===2?'Gold needs':'Silver needs')+' '+secs(m===2?l.gold:l.silver)+'.':'')+(m<3&&!S.expert?' '+X('Tap the compass button for expert speed.'):'');
   $('card').hidden=false;$('cnext').focus()}
 
 const V=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
@@ -643,7 +671,7 @@ function beep(...fs){ if(!ac||!save.sound)return; fs.forEach((f,i)=>{const o=ac.
 /* ---------- physics: fixed steps, metres and seconds ---------- */
 const BOX={x:13,z0:-22,z1:3.4,top:8}, TREES=[[-9,3.3,-12,1.9],[9.5,3.3,-16,1.9]];
 function boom(why){ if(S.crash)return; S.crash=1.5;S.crashes++;S.flip=null;S.back=false;beep(200,130);note(why,2.6)}
-function spawn(){ const l=S.les;S.x=S.z=S.vx=S.vy=S.vz=S.pit=S.rol=S.wy=0;S.psi=S.home=l.psi||0;S.y=l.air?1.4:0;S.ground=!l.air;S.crash=0;S.side=0;S.flip=null;S.armed=S.back=S.emerg=false;S.auto=0;S.pw=0;inp.th=HOVER;inp.yaw=inp.px=inp.py=0;drag.sl=drag.sr=null;
+function spawn(){ const l=S.les;rec.at=null;S.x=S.z=S.vx=S.vy=S.vz=S.pit=S.rol=S.wy=0;S.psi=S.home=l.psi||0;S.y=l.air?1.4:0;S.ground=!l.air;S.crash=0;S.side=0;S.flip=null;S.armed=S.back=S.emerg=false;S.auto=0;S.pw=0;inp.th=HOVER;inp.yaw=inp.px=inp.py=0;drag.sl=drag.sr=null;
   if(l.gates&&S.gate){const a=gateAt(l.gates[S.gate-1],S.time),b=l.gates[S.gate];S.x=clamp(a[0],-12,12);S.y=Math.max(1.4,a[1]);S.z=a[2];S.psi=Math.atan2(-(b[0]-S.x),-(b[2]-S.z))} }
 // wind: a steady push that slowly changes direction, with gusts on top. It only blows where the lesson's sticks can answer it
 const windy=()=>save.wind&&S.les&&!S.les.bias&&/[PR]/.test(S.les.axes);
@@ -677,7 +705,8 @@ function phys(dt){
   if(S.back&&S.z>2.6)S.back=false;
   const d=frame-S.psi, bx=px*Math.cos(d)-py*Math.sin(d), by=px*Math.sin(d)+py*Math.cos(d), m=fast?.42:.19;
   const wr=flying?bx*m+(S.bias.r+S.trim.r)*CLICK:0, wp=flying?by*m+(S.bias.p+S.trim.p)*CLICK:0;
-  S.rol+=(wr-S.rol)*Math.min(1,dt*6);S.pit+=(wp-S.pit)*Math.min(1,dt*6);
+  const lean=S.les.gates?Math.min(1,m/(Math.hypot(wr,wp)||1)):1; // in a race, trim does not add speed
+  S.rol+=(wr*lean-S.rol)*Math.min(1,dt*6);S.pit+=(wp*lean-S.pit)*Math.min(1,dt*6);
   const c=Math.cos(S.psi),s=Math.sin(S.psi),G=8.5,fr=Math.tan(S.pit)*G,rt=Math.tan(S.rol)*G;
   const gust=flying&&!S.les.air&&ax!=='T'?.1:0;
   S.vx+=(-s*fr+c*rt+gust*Math.sin(S.t*.7)+(flying&&has('R')?S.wx:0)-S.vx*.95)*dt;
@@ -709,7 +738,7 @@ const views=['you','drone']; // lessons are flown from where the pilot stands, r
 function begin(l){
   Object.assign(S,{mode:'fly',les:l,step:0,crashes:0,flips:0,pops:0,expert:!!l.gates&&save.fast,view:views[l.gates?1:0],compass:false,autoT:0,hold:0,model:!l.off,tx:!l.off,bound:!l.off,hi:false,reboot:false,count:l.gates?3:0,time:0,gate:0,trim:{y:0,p:0,r:0},bias:{y:0,p:0,r:0,...l.bias}});
   pNo();$('clock').hidden=$('big').hidden=!l.gates;$('clock').textContent=secs(0);$('big').textContent=3;if(l.gates)beep(520);$('cagain').textContent=X('Fly again');
-  spawn();$('home').hidden=$('card').hidden=true;if(l.gates)sync();$('hud').hidden=$('tx').hidden=$('keys').hidden=false;$('note').hidden=true;
+  record();spawn();$('home').hidden=$('card').hidden=true;if(l.gates)sync();$('hud').hidden=$('tx').hidden=$('keys').hidden=false;$('note').hidden=true;
   $('sl').classList.toggle('off',!/[TY]/.test(l.axes));$('sr').classList.toggle('off',!/[PR]/.test(l.axes));
   enter();paint();fit();cam.snap=true }
 const boot=()=>!S.model?{say:'An emergency landing switches everything off. Switch on the drone first.',act:'Switch on the drone'}:!S.tx?{say:'Now press the big round power button.',hint:'b4'}:!S.hi?{say:'Push the left stick all the way up...',hint:'L-up'}:{say:'...and all the way down again.',hint:'L-down'};
@@ -926,9 +955,8 @@ function tick(dt){
   if(noteT>0&&(noteT-=dt)<=0)$('note').hidden=true;
   const R=$('sl').offsetWidth*.34;$('sl').querySelector('.knob').style.transform=`translate(${inp.yaw*R}px,${(1-inp.th*2)*R}px)`;$('sr').querySelector('.knob').style.transform=`translate(${inp.px*R}px,${-inp.py*R}px)`;
   if(hg){hg.gain.value=save.sound&&S.mode==='fly'?S.spin*.035:0;wg.gain.value=save.sound&&S.mode==='fly'?S.gust*.09:0;hum.frequency.value=90+S.spin*70+inp.th*45}}
-function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!self.q4x.paused){if($('ohje').hidden)tick(dt);else if(hg)hg.gain.value=wg.gain.value=0;draw(dt)}requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if($('ohje').hidden)tick(dt);else if(hg)hg.gain.value=wg.gain.value=0;draw(dt);requestAnimationFrame(loop)}
 connect().catch(()=>{});
-self.q4x={RACES,gateAt,X,FI,save,FREE,S,inp,L,tick,draw:d=>draw(d),begin,home,paused:false};
 let good=!!T;if(good)try{build()}catch(e){good=false;console.error(e)}
 translate();home();paint();
 if(!good){$('title').querySelector('p').textContent=X('The 3D garden could not start. Reload the page, or try another browser.');$('start').disabled=$('free').disabled=true;$('list').inert=true}
@@ -938,6 +966,7 @@ else{
   if(hot){hot.snapshot&&hot.snapshot(()=>({i:S.mode==='home'?null:S.les.gates?100+RACES.indexOf(S.les):L.indexOf(S.les)}));hot.ready?hot.ready(back):back(hot.data)}
   requestAnimationFrame(loop)}
 }
+})();
 </script>
 </body>
 </html>
