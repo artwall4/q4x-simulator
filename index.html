@@ -573,7 +573,7 @@ function raceList(){const at=$('races').contains(document.activeElement)&&docume
 // Everywhere else, such as GitHub Pages, the list can live in Firestore. Fill in both values from the
 // Firebase console (Project settings > Your apps) and publish firestore.rules there. These values are not
 // secrets: the rules decide what a visitor may do. While they are empty, times stay on the device.
-const FIREBASE={projectId:'',apiKey:''};
+const FIREBASE={projectId:'q4x-simulator',apiKey:'AIzaSyBarq_mnbaPfv7ZP4l16cH0y59ofE6w5uU'};
 const useFire=!self.claude&&!!FIREBASE.projectId&&!!FIREBASE.apiKey;let syncing=null;
 const fire=(path,body)=>fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents${path}${path.includes('?')?'&':'?'}key=${FIREBASE.apiKey}`,{method:'POST',body:JSON.stringify(body)});
 // Every time is one document, tracks/<track>/times/<id>, that can be added but never changed. It is sent
