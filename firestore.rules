@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Fastest believable time on each track, in seconds. "w" is the same track with wind.
+    function fastest() {
+      return {'0': 5, '1': 7, '2': 9, '3': 12, '4': 9, '0w': 5, '1w': 7, '2w': 9, '3w': 12, '4w': 9};
+    }
+
+    // Digits used as letters are read as letters, and spaces and hyphens are skipped.
+    function letters(n) {
+      return n.lower().replace('0', 'o').replace('1', 'i').replace('3', 'e').replace('4', 'a')
+              .replace('5', 's').replace('7', 't').replace('[^\\p{L}]', '');
+    }
+
+    function goodName(n) {
+      return n is string && n.size() <= 12
+        && n.matches('^[\\p{L}\\p{N} -]*$')
+        && !n.matches('.*[0-9]{5}.*')
+        && !letters(n).matches('.*(vittu|vitun|vitut|perkele|saatana|paska|perse|kyrp[aäÄ]|kulli|mulkku|pillu|huora|runkk|kusip[aäÄ]|homo|neeker|natsi|hitler|seksi|fuck|shit|bitch|cunt|penis|vagina|nigg|nazi|slut|whore|porn|sex|asshole|faggot|pussy|twat).*');
+    }
+
+    // One document per race time: n = nickname, t = seconds.
+    match /tracks/{track}/times/{id} {
+      allow list: if request.query.limit <= 3;
+      allow create: if track in fastest()
+        && request.resource.data.keys().hasOnly(['n', 't'])
+        && request.resource.data.keys().hasAll(['n', 't'])
+        && goodName(request.resource.data.n)
+        && request.resource.data.t is number
+        && request.resource.data.t >= fastest()[track]
+        && request.resource.data.t <= 600;
+      // No update or delete: only the owner can change the list, in the Firebase console.
+    }
+  }
+}

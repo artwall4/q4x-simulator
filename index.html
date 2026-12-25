@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Q4X Flight School</title>
+<meta name="claude:search" content="A 3D drone flight simulator game that teaches children to fly the Q4X quadcopter before they fly the real one. The player works a copy of the white gamepad-style controller through twelve short lessons, then pops balloons in free flight or races through gates on five tracks against the clock, with a shared top three for each track. Wind can be switched on for a harder flight. The whole game is in Finnish and English. Sunny garden scene with a toy-like drone. Also: quadcopter trainer, RC drone practice game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1d2430;--soft:#525c6b;--paper:#fff;--coral:#e8432e;--coral-d:#c23220;--sun:#ffd23f;--shell:#f7f5f1;--shell-d:#d9d4cb;--well:#262b34;--line:#e4e0d8;--w:min(100vw,600px,68vh);--u:calc(var(--w)/100);--s:calc(var(--u)*30);--b:calc(var(--u)*10.6)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#8fd0f5;color:var(--ink);font:500 16px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:3px solid #0a63c9;outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+
+/* top of the flying screen */
+#hud{position:fixed;inset:0 0 auto;padding:10px 12px;display:grid;gap:8px;justify-items:center;pointer-events:none}
+#hud>*{pointer-events:auto}
+#bar{display:flex;gap:8px;width:100%;max-width:760px;justify-content:space-between}
+#bar button,#task{box-shadow:0 2px 10px rgba(20,50,80,.22)}
+#bar button{background:var(--paper);min-height:44px;padding:0 14px;border-radius:12px;flex:0 1 auto;white-space:nowrap}
+#bar [aria-pressed=true],#home [aria-pressed=true]{background:#bfe6ff}
+@media(max-width:560px){#bar{gap:5px}#bar button{padding:0 9px;font-size:15px}#bar span{display:none}}
+@media(max-width:560px),(max-height:520px){.mute{text-decoration:line-through;color:var(--soft)}}
+#task{background:var(--paper);border-radius:16px;padding:10px 16px 12px;width:100%;max-width:560px;text-align:center}
+#task{position:relative;padding-right:58px;padding-left:58px}#fFi{position:absolute;right:7px;top:7px;width:44px;height:44px;border-radius:50%;background:var(--shell);font-size:22px;font-weight:600;padding:0}
+#task h2{font-size:14px;font-weight:500;color:var(--soft);line-height:1.3}
+#say{font-size:clamp(17px,2.4vw,21px);line-height:1.25;margin-top:2px;text-wrap:balance}
+#act{background:var(--coral);color:#fff;min-height:44px;padding:0 20px;border-radius:12px;margin-top:8px;font-size:18px}
+#prog{height:8px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--coral)}
+#note{background:var(--ink);color:#fff;border-radius:12px;padding:6px 14px;font-size:16px;text-align:center;max-width:520px}
+
+/* the controller, laid out from photos of the real one; --u is 1% of its width */
+#tx{position:fixed;left:50%;bottom:0;margin-left:calc(var(--w)/-2);width:var(--w);height:calc(var(--u)*61);touch-action:none}
+#tx>*{position:absolute}
+#body{inset:0;width:100%;height:calc(var(--u)*70);overflow:visible;pointer-events:none;filter:drop-shadow(0 -2px 7px rgba(20,40,60,.35))}
+.stick{width:var(--s);height:var(--s);top:calc(var(--u)*1.5);border-radius:50%;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 40%,#c9c7c2 20%,#eceae6 62%,#fff 64%);box-shadow:0 0 0 1.5px #c9c5bd,0 4px 7px rgba(60,55,45,.35)}
+#sl{left:calc(var(--u)*2)}#sr{right:calc(var(--u)*2)}
+.stick b{position:absolute;color:#2b313b;font-size:13px;font-weight:500;line-height:1;text-align:center;pointer-events:none}
+.stick .u{top:6px;inset-inline:0}.stick .d{bottom:6px;inset-inline:0}
+.stick .e,.stick .w{writing-mode:vertical-rl;top:50%;translate:0 -50%}.stick .e{left:7px;rotate:180deg}.stick .w{right:7px}
+.knob{position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19%;border-radius:50%;background:radial-gradient(circle,#f4f2ee 54%,#d5d2cb 60%,#fff 66%,#e3e0d9);box-shadow:0 0 0 1px #bdb9b0,0 8px 9px rgba(50,45,35,.5);pointer-events:none;z-index:2}
+.arrow{position:absolute;inset:0;display:none;pointer-events:none;z-index:3}
+.arrow:before{content:"";position:absolute;left:50%;top:17%;margin-left:-17px;border:17px solid transparent;border-top:0;border-bottom:24px solid var(--coral);animation:nudge .8s infinite alternate ease-in-out}
+.hint .arrow{display:block}
+@keyframes nudge{to{transform:translateY(-7px)}}
+.clu{width:calc(var(--b)*2.8);height:calc(var(--b)*2.8);top:calc(var(--u)*39 - var(--b)*1.4)}
+#cl{left:calc(var(--u)*33 - var(--b)*1.4)}#cr{left:calc(var(--u)*67 - var(--b)*1.4)}
+.clu button{position:absolute;width:var(--b);height:var(--b);padding:0;border-radius:50%;background:linear-gradient(#fff,#efede8);box-shadow:0 0 0 1px #c4c0b7,0 3px 3px rgba(60,55,45,.4);touch-action:none}
+.clu button:after{content:"";position:absolute;inset:-4px}
+.clu svg{width:64%;height:64%;display:block;margin:auto;fill:none;stroke:#15181d;stroke-width:2.4;pointer-events:none}
+.clu .n{left:32%;top:0}.clu .s{left:32%;bottom:0}.clu .l{left:0;top:32%}.clu .r{right:0;top:32%}
+#cr button{border-radius:22%}
+.clu button:active,#b9:active,#b4:active{translate:0 2px;box-shadow:0 0 0 1px #c4c0b7}
+#b4{left:calc(var(--u)*44);top:calc(var(--u)*17);width:calc(var(--u)*12);height:calc(var(--u)*12);padding:0;border-radius:50%;background:#e9e7e2;box-shadow:0 0 0 3px #fbfaf8,0 0 0 4px #c4c0b7;touch-action:none}
+#b4 svg{width:62%;display:block;margin:auto;fill:none;stroke:#7b7f86;stroke-width:2.6;stroke-linecap:round}
+#b4.on{background:radial-gradient(circle,#b9ffc9 20%,#19e05a 75%);box-shadow:0 0 0 3px #fbfaf8,0 0 14px 5px rgba(30,230,95,.65)}#b4.on svg{stroke:#fff}
+#yD:before{content:"";position:absolute;inset:-10px;border-radius:50%;background:conic-gradient(var(--coral) var(--p,0%),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent 80%,#000 82%);mask:radial-gradient(closest-side,transparent 80%,#000 82%);pointer-events:none}
+#led{left:calc(var(--u)*39);top:calc(var(--u)*22);width:7px;height:7px;border-radius:50%;background:#cfcbc3}#led.on{background:#ff2414;box-shadow:0 0 8px 3px rgba(255,50,30,.7)}
+.sh{top:-34px;height:46px;width:calc(var(--u)*21);min-width:70px;padding:0 0 10px;border-radius:20px 20px 0 0;background:linear-gradient(#fff,#e6e3dc);box-shadow:0 0 0 1px #c4c0b7;font-size:14px;line-height:1;z-index:-1;touch-action:none}
+#bx{left:calc(var(--u)*9)}#b9{right:calc(var(--u)*9)}
+#b9.on{background:var(--sun)}
+.glow{outline:5px solid var(--sun)!important;outline-offset:4px;animation:pulse .7s infinite alternate}
+.off{opacity:.38}
+@keyframes pulse{to{outline-offset:8px}}
+#keys{display:none;position:fixed;bottom:12px;font-size:14px;background:var(--paper);border-radius:12px;padding:8px 12px;line-height:1.5}
+@media(hover:hover) and (min-width:1100px){#keys{display:block;left:16px;max-width:180px}}
+@media(max-height:520px) and (min-width:560px){:root{--s:min(41vh,23vw);--b:42px}#hud{padding:6px 10px}#bar{max-width:none}#bar button{padding:0 10px;font-size:15px}#bar span{display:none}#bWind{margin-left:auto}#task{position:absolute;top:6px;left:166px;right:248px;width:auto;max-width:none;padding:5px 54px 5px 12px}#say{font-size:16px}#task h2{display:none}#note{margin-top:52px}
+ #tx{width:100%;left:0;margin:0;height:calc(var(--s) + 20px)}#body{display:none}.stick{top:auto;bottom:12px}#sl{left:12px}#sr{right:12px}.clu{top:auto;bottom:12px}#cl{left:calc(var(--s) + 22px)}#cr{left:auto;right:calc(var(--s) + 22px)}
+ #b4{width:46px;height:46px;left:calc(50% - 23px);top:auto;bottom:14px}#led{left:calc(50% - 4px);top:auto;bottom:70px}.sh{top:auto;bottom:calc(var(--s) + 24px);border-radius:16px;padding:0;z-index:1}#bx{left:calc(var(--s)/2 - 24px)}#b9{right:calc(var(--s)/2 - 24px)}}
+
+/* Finnish instructions */
+#ohje{position:fixed;inset:0;overflow:auto;background:#fff;z-index:5;font-size:18px;line-height:1.5}
+#ohje header{flex-wrap:wrap;position:sticky;top:0;z-index:2;background:#bfe6ff;padding:10px max(16px,4vw);display:flex;align-items:center;justify-content:space-between;gap:12px}
+#ohje header h2{font-size:clamp(24px,5vw,36px);line-height:1.1;font-weight:600}
+#ohje main:not(.now){display:none}
+#ohje header .lang{margin-left:auto}
+.lang{background:#fff;min-height:44px;padding:0 16px;border-radius:12px;box-shadow:0 2px 10px rgba(20,50,80,.22)}#lang1{position:absolute;right:max(16px,2vw);top:max(14px,2vh);z-index:1}
+@media(max-width:760px){#lang1{top:calc(46vh - 58px)}}
+#kiinni{background:var(--coral);color:#fff;min-height:48px;padding:0 20px;border-radius:14px;font-size:18px;flex:none}
+#ohje main{max-width:1080px;margin:auto;padding:20px max(16px,4vw) 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:30px 44px;align-items:start}
+#ohje section{display:grid;gap:10px}#ohje .full{grid-column:1/-1}
+#ohje h3{font-size:25px;line-height:1.15;font-weight:600}
+#ohje p,#ohje li{font-weight:400}#ohje b{font-weight:600}
+#ohje ol,#ohje ul{margin:0;padding-left:26px;display:grid;gap:7px}#ohje li::marker{font-weight:600;color:var(--coral-d)}
+#ohje .key{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}
+#ohje .key i{width:44px;height:44px;border-radius:50%;background:var(--shell);box-shadow:0 0 0 1px #c4c0b7;display:grid;place-items:center}
+#ohje .key svg{width:27px;fill:none;stroke:#15181d;stroke-width:2.2}
+#ohje .stop{background:#ffe1dc;border-radius:18px;padding:18px}
+#ohje .osat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:20px 36px;align-items:center}
+.kuva{width:100%;max-width:520px;margin:auto;display:block}
+
+/* home, results, guide */
+#home,#card{position:fixed;inset:0;display:grid;overflow:auto}
+#home{align-items:end;justify-items:center}
+#sheet{width:100%;background:var(--paper);padding:22px max(16px,4vw) 26px;margin-top:46vh}
+#sheet>div{max-width:1080px;margin:auto;display:grid;gap:18px}
+#title{position:absolute;top:max(18px,4vh);inset-inline:16px;text-align:center;color:#12263a;pointer-events:none}
+h1{font-size:clamp(38px,7vw,68px);line-height:1;font-weight:600}
+#title p{font-size:clamp(17px,2.4vw,21px);margin-top:8px}
+.go{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.main{background:var(--coral);color:#fff;font-size:20px;min-height:56px;padding:0 26px;border-radius:16px;box-shadow:0 4px 0 var(--coral-d)}
+.main:active{translate:0 3px;box-shadow:none}
+.alt{background:var(--shell);min-height:56px;padding:0 20px;border-radius:16px;font-size:18px;box-shadow:0 4px 0 var(--shell-d)}
+#sheet h2{font-size:25px;line-height:1.2;font-weight:600;margin-bottom:4px}#sheet section p{font-weight:400;max-width:62ch;margin-bottom:4px}
+.list small{display:block;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;font-size:14px;color:var(--soft);white-space:nowrap}
+.medal{width:30px;height:34px;flex:none;display:block}#card .stars .medal{width:84px;height:96px}
+#top{list-style:none;margin:0;padding:0;text-align:left;display:grid;gap:6px}
+#top li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:46px;padding:0 12px;border-radius:12px;background:var(--shell);font-variant-numeric:tabular-nums}
+#top li.new{background:#fff0c2}#top li b{font-size:20px;color:var(--coral-d)}
+#nick{margin:8px 0 0}
+#top input{font:inherit;width:100%;min-height:40px;border:2px solid #b08a1e;border-radius:10px;padding:0 10px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+#top input:focus-visible{outline:3px solid #0a63c9}
+#clock{font-size:clamp(26px,5vw,36px);line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
+#big{position:fixed;left:0;right:0;top:32%;text-align:center;font-size:min(22vw,24vh,150px);line-height:1;font-weight:600;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;pointer-events:none}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:4px 24px;padding:0;margin:0;list-style:none}
+.list button{width:100%;min-height:52px;background:none;display:flex;gap:12px;align-items:center;text-align:left;border-bottom:1px solid var(--line);padding:4px 2px}
+.list button:hover{color:var(--coral-d)}
+.list b{font-size:22px;font-weight:600;width:28px;text-align:center;color:var(--coral-d)}
+.list span{flex:1;line-height:1.2}
+.stars{display:inline-flex;gap:2px}.stars svg{width:18px;height:18px;fill:var(--line)}.stars .y{fill:#f2b400}
+.fine{font-size:14px;font-weight:400;color:var(--soft)}
+#card{place-items:center;padding:16px;background:rgba(18,38,58,.35)}
+#card>div{background:var(--paper);border-radius:24px;padding:26px;max-width:440px;width:100%;text-align:center;display:grid;gap:14px}
+#card h2{font-size:32px;line-height:1.1;font-weight:600}
+#card .stars{justify-content:center}#card .stars svg{width:56px;height:56px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="3D garden where the drone flies"></canvas>
+
+<div id="hud" hidden>
+  <div id="bar">
+    <button id="bMenu">Menu</button><button id="bRe">Restart</button><button id="bWind" aria-pressed="false">Wind<span>: off</span></button><button id="bView">View<span>: you</span></button><button id="bSnd">Sound<span>: on</span></button>
+  </div>
+  <div id="task" aria-live="polite"><h2 id="lname"></h2><p id="clock" hidden aria-hidden="true"></p><p id="say"></p><button id="act" hidden></button><div id="prog" hidden><i></i></div><button id="fFi" aria-label="Instructions">?</button></div>
+  <div id="note" hidden></div>
+</div>
+<div id="big" hidden aria-live="assertive"></div>
+<div id="keys" hidden>W S: up, down<br>A D: turn<br>Arrows: fly around<br>Q: compass button<br>E: circle arrow<br>F: flip<br>T: up arrow<br>L: down arrow<br>R: restart, V: view, N: wind</div>
+
+<div id="tx" hidden>
+  <svg id="body" viewBox="0 0 100 70" aria-hidden="true">
+    <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e4e1da"/></linearGradient></defs>
+    <path d="M10 6Q22-3 34 2H66Q78-3 90 6Q97 14 98 30Q101 50 99 72H79Q79 58 72 50H28Q21 58 21 72H1Q-1 50 2 30Q3 14 10 6Z" fill="url(#g1)" stroke="#cbc7be" stroke-width=".3"/>
+    <g fill="#f6f4f0" stroke="#d2cec5" stroke-width=".4"><path d="M35 2V15Q35 18 38 18H42M65 2V15Q65 18 62 18H58" fill="none"/><circle cx="33" cy="41" r="17.2" fill="#dedad2" stroke="none"/><circle cx="67" cy="41" r="17.2" fill="#dedad2" stroke="none"/><circle cx="33" cy="39" r="17.2"/><circle cx="67" cy="39" r="17.2"/></g>
+    <ellipse cx="50" cy="8.6" rx="11.5" ry="4.2" fill="#fff" stroke="#23272f" stroke-width=".3"/><ellipse cx="47.8" cy="8.6" rx="9" ry="3.7" fill="#c42f8c"/>
+    <g fill="#15181d" font-family="Fredoka,sans-serif" font-weight="600" text-anchor="middle"><text x="47.8" y="10.3" font-size="4.8" fill="#7df25a">Q4X</text><text x="50" y="32.9" font-size="2.7" font-style="italic">2,4GHz</text><text font-size="7" font-style="italic" transform="translate(88.5 49) rotate(62)">Q4X</text></g>
+    <path d="M85 39.5Q82 42 84.500 45.500M92 58.500Q94.500 56 92.500 52.500" fill="none" stroke="#15181d" stroke-width=".9" stroke-linecap="round"/>
+  </svg>
+  <button id="bx" class="sh" aria-label="Left shoulder button, no known function"></button>
+  <button id="b9" class="sh" aria-label="360 degree flip">360°<br>FLIP</button>
+  <div class="stick" id="sl"><b class="u">Up</b><b class="d">Down</b><b class="e">Turn</b><b class="w">Turn</b><i class="arrow"></i><i class="knob"></i></div>
+  <div class="stick" id="sr"><b class="u">Forward</b><b class="d">Back</b><b class="e">Left</b><b class="w">Right</b><i class="arrow"></i><i class="knob"></i></div>
+  <button id="b4" aria-label="Power"></button><i id="led"></i>
+  <div class="clu" id="cl"><button class="n" id="yU" aria-label="Up arrow: take off"></button><button class="l" id="b2" aria-label="Compass button: tap for speed, hold for compass"></button><button class="r" id="b3" aria-label="Circle arrow button: tap to fly back, hold for auto trim"></button><button class="s" id="yD" aria-label="Down arrow: tap to land, hold 3 seconds for emergency landing"></button></div>
+  <div class="clu" id="cr"><button class="n" id="pU" data-t="p1" aria-label="Pad up: forward trim"></button><button class="l" id="rL" data-t="r-1" aria-label="Pad left: left trim"></button><button class="r" id="rR" data-t="r1" aria-label="Pad right: right trim"></button><button class="s" id="pD" data-t="p-1" aria-label="Pad down: back trim"></button></div>
+</div>
+
+<main id="home">
+  <button class="lang" id="lang1">Suomeksi</button>
+  <div id="title"><h1>Q4X Flight School</h1><p>Learn the sticks here before you fly the real drone</p></div>
+  <div id="sheet"><div>
+    <div class="go"><button class="main" id="start">Start lesson 1</button><button class="alt" id="free">Free flight</button><button class="alt" id="hFi">Instructions</button><button class="alt" id="hWind" aria-pressed="false">Wind<span>: off</span></button></div>
+    <section><h2>Lessons</h2><ol id="list" class="list"></ol></section>
+    <section><h2>Races</h2><p>Fly through the gates in the right order, as fast as you can. Every track is harder than the one before.</p><p id="share"></p><ol id="races" class="list"></ol></section>
+    <p class="fine">The controller is drawn from the real JAMARA Q4X one, and its functions come from the printed manual. The flying feel is an approximation, so start gently with the real drone. This is an unofficial practice game.</p>
+  </div></div>
+</main>
+
+<div id="card" hidden><div role="dialog" aria-labelledby="ctitle"><span class="stars" id="cstars"></span><h2 id="ctitle"></h2><p id="ctext"></p><ol id="top" hidden></ol><p id="nick" hidden></p><div class="go"><button class="main" id="cnext">Next lesson</button><button class="alt" id="cagain">Fly again</button><button class="alt" id="cmenu" hidden>Back to menu</button></div></div></div>
+
+<div id="ohje" role="dialog" aria-labelledby="ohjeh" hidden>
+  <header><h2 id="ohjeh">Q4X instructions</h2><button class="lang" id="lang2">Suomeksi</button><button id="kiinni">Close</button></header>
+  <main lang="fi">
+    <section class="full"><h3>Ohjaimen osat</h3><div class="osat"><svg class="kuva" viewBox="-1 -9 102 78" role="img" aria-label="Ohjain, jonka osat on numeroitu"></svg>
+      <ol><li><b>Vasen sauva:</b> ylös, alas ja käännös</li><li><b>Virtanappi</b></li><li><b>Nuolet ylös ja alas:</b> nousu, lasku ja hätäpysäytys</li><li><b>Kompassinappi:</b> nopeus ja kompassi</li><li><b>Ympyränuoli:</b> paluu ja automaattinen trimmaus</li><li><b>Oikea sauva:</b> eteen, taakse, vasemmalle ja oikealle</li><li><b>Sivutrimmi:</b> vasen ja oikea</li><li><b>Pituustrimmi:</b> eteen ja taakse</li><li><b>Volttinappi</b> oikealla yläreunassa</li><li><b>Paristokotelo</b> takana: 3 AA-paristoa</li></ol></div></section>
+    <section><h3>Ennen lentoa</h3><ul><li>Ota aikuinen mukaan. Valmistajan mukaan oikea kopteri ei sovi alle 14-vuotiaille.</li><li>Valitse avoin ja tyhjä paikka. Ulkona pitää olla tyyntä ja kuivaa.</li><li>Pysy 1–2 metrin päässä ihmisistä ja eläimistä.</li><li>Pidä sormet, hiukset ja löysät vaatteet kaukana roottoreista.</li><li>Laita kopteri tasaiselle alustalle. Mustat roottorit ovat takana, sinuun päin. Valkoiset ovat edessä.</li></ul></section>
+    <section><h3>Kytke päälle</h3><ol><li>Ohjain on vielä pois päältä.</li><li>Paina kopterin päällä olevaa nappia pitkään. Valot alkavat vilkkua nopeasti. Älä liikuta kopteria.</li><li>Paina ohjaimen virtanappia.</li><li>Työnnä vasen sauva ylös asti ja vedä alas asti. Päästä irti. Ohjain piippaa.</li><li>Kun valot vilkkuvat hitaasti, kopteri on valmis. Jos se ei onnistu, aloita alusta.</li></ol></section>
+    <section><h3>Nousu ja lasku</h3><div class="key"><i data-i="up"></i><p><b>Nuoli ylös:</b> kopteri nousee heti noin 0,5–1 metrin korkeuteen.</p></div><div class="key"><i data-i="down"></i><p><b>Nuoli alas, lyhyt painallus:</b> kopteri laskeutuu itse. Ohjaa sitä samalla oikealla sauvalla.</p></div><p>Kun päästät vasemman sauvan irti, kopteri pysyy samalla korkeudella.</p></section>
+    <section class="stop"><h3>Hätäpysäytys</h3><div class="key"><i data-i="down"></i><p><b>Pidä nuolta alas painettuna 3 sekuntia.</b> Roottorit pysähtyvät heti ja kopteri putoaa.</p></div><p>Käytä tätä vain hätätilanteessa. Käynnistä sen jälkeen kopteri ja ohjain uudelleen.</p><p>Painetun ohjeen mukaan roottorit pysähtyvät myös, kun painat samaa nappia 2 kertaa.</p></section>
+    <section><h3>Näin lennät</h3><div class="key"><i data-i="stick"></i><p><b>Vasen sauva ylös tai alas:</b> kopteri nousee tai laskee.</p></div><div class="key"><i data-i="stick"></i><p><b>Vasen sauva sivulle:</b> kopteri kääntyy paikallaan.</p></div><div class="key"><i data-i="stick"></i><p><b>Oikea sauva:</b> kopteri lentää eteen, taakse tai sivulle.</p></div><p>Kun kopterin nokka osoittaa sinua kohti, oikean sauvan suunnat tuntuvat käänteisiltä.</p></section>
+    <section><h3>Harjoittele tässä järjestyksessä</h3><ol><li>Nouse ja pysy paikallasi.</li><li>Lennä eteen, taakse ja sivuille.</li><li>Käännä kopteria paikallaan.</li><li>Yhdistä liikkeet.</li><li>Harjoittele lopuksi niin, että nokka osoittaa sinua kohti.</li></ol></section>
+    <section><h3>Nopeus</h3><div class="key"><i data-i="compass"></i><p><b>Lyhyt painallus</b> vaihtaa nopeutta. Aloittelijan tilassa kopteri liikkuu pehmeästi. Ammattilaisen tilassa se liikkuu nopeammin ja jyrkemmin.</p></div></section>
+    <section><h3>Voltti</h3><ol><li>Nouse vähintään 2 metrin korkeuteen.</li><li>Paina oikean yläreunan volttinappia ja päästä irti.</li><li>Työnnä heti oikeaa sauvaa siihen suuntaan, johon haluat voltin.</li></ol></section>
+    <section><h3>Jos kopteri liukuu itsestään</h3><div class="key"><i data-i="pad"></i><p><b>Paina ristinuolia</b> liukumista vastaan. Jos kopteri liukuu oikealle, paina vasenta nuolta.</p></div><div class="key"><i data-i="circle"></i><p><b>Automaattinen trimmaus:</b> pidä nappia painettuna, kunnes kopterin valot vilkkuvat nopeasti. Päästä irti. Kun valo palaa tasaisesti, trimmaus on valmis.</p></div><p>Trimmaa uudelleen, kun akku alkaa tyhjentyä.</p></section>
+    <section><h3>Kompassi ja paluu</h3><div class="key"><i data-i="compass"></i><p><b>Pitkä painallus:</b> kompassi menee päälle ja ohjaimeen syttyy punainen valo. ”Eteen” on nyt aina sama suunta, vaikka kopteri kääntyisi.</p></div><div class="key"><i data-i="circle"></i><p><b>Lyhyt painallus:</b> kopteri lentää takaisin lähtösuuntaan. Pysäytä se liikuttamalla oikeaa sauvaa.</p></div><ul><li>Paluu toimii vain, kun kompassi on päällä.</li><li>Kopteri ei etsi sinua. Pysy siis lähtöpaikallasi.</li><li>Huolehdi korkeudesta itse vasemmalla sauvalla.</li></ul></section>
+    <section class="full"><h3>Akku ja lataus: aikuisen tehtävä</h3><ul><li>Yksi lataus riittää noin 5–10 minuutin lentoon.</li><li>Anna akun jäähtyä lennon jälkeen vähintään 10 minuuttia ennen latausta.</li><li>Lataa USB-C-johdolla noin 40–60 minuuttia. Punainen valo palaa latauksen aikana ja sammuu, kun akku on täynnä.</li><li>Valvo latausta koko ajan ja irrota johto heti, kun akku on täynnä.</li><li>Sammuta lennon jälkeen ensin kopteri, sitten ohjain. Irrota akku kopterista säilytyksen ajaksi.</li></ul></section>
+    <p class="full fine">Ohjeet on kirjoitettu selkeämmin JAMARA Q4X:n painetun ohjekirjan pohjalta. Hätäpysäytyksen 3 sekunnin painallus on kerrottu oikean kopterin käytöstä.</p>
+  </main>
+  <main lang="en">
+    <section class="full"><h3>Parts of the controller</h3><div class="osat"><svg class="kuva" viewBox="-1 -9 102 78" role="img" aria-label="Controller with its parts numbered"></svg>
+      <ol><li><b>Left stick:</b> up, down and turning</li><li><b>Power button</b></li><li><b>Up and down arrows:</b> take-off, landing and emergency stop</li><li><b>Compass button:</b> speed and compass</li><li><b>Circle arrow:</b> fly back and auto trim</li><li><b>Right stick:</b> forward, back, left and right</li><li><b>Side trim:</b> left and right</li><li><b>Tilt trim:</b> forward and back</li><li><b>Flip button</b> on the right of the top edge</li><li><b>Battery box</b> at the back: 3 AA batteries</li></ol></div></section>
+    <section><h3>Before you fly</h3><ul><li>Bring a grown-up. The maker says the real drone is not suitable for children under 14.</li><li>Choose an open, empty place. Outdoors it must be calm and dry.</li><li>Stay 1 to 2 metres away from people and animals.</li><li>Keep fingers, hair and loose clothes away from the rotors.</li><li>Put the drone on flat ground. The black rotors are at the back, towards you. The white ones are in front.</li></ul></section>
+    <section><h3>Switch it on</h3><ol><li>The controller is still off.</li><li>Hold the button on top of the drone. Its lights start to blink fast. Do not move the drone.</li><li>Press the power button on the controller.</li><li>Push the left stick all the way up, then all the way down. Let go. The controller beeps.</li><li>When the lights blink slowly, the drone is ready. If it does not work, start again.</li></ol></section>
+    <section><h3>Take off and land</h3><div class="key"><i data-i="up"></i><p><b>Up arrow:</b> the drone rises at once to about 0.5 to 1 metre.</p></div><div class="key"><i data-i="down"></i><p><b>Down arrow, short press:</b> the drone lands by itself. Keep steering it with the right stick.</p></div><p>When you let go of the left stick, the drone keeps its height.</p></section>
+    <section class="stop"><h3>Emergency stop</h3><div class="key"><i data-i="down"></i><p><b>Hold the down arrow for 3 seconds.</b> The rotors stop at once and the drone falls.</p></div><p>Use this only in an emergency. Afterwards, restart both the drone and the controller.</p><p>The printed manual says that pressing the same button 2 times also stops the rotors.</p></section>
+    <section><h3>How to fly</h3><div class="key"><i data-i="stick"></i><p><b>Left stick up or down:</b> the drone climbs or sinks.</p></div><div class="key"><i data-i="stick"></i><p><b>Left stick sideways:</b> the drone turns on the spot.</p></div><div class="key"><i data-i="stick"></i><p><b>Right stick:</b> the drone flies forward, back or sideways.</p></div><p>When the nose points at you, the right stick feels reversed.</p></section>
+    <section><h3>Practise in this order</h3><ol><li>Take off and stay in one place.</li><li>Fly forward, back and sideways.</li><li>Turn the drone on the spot.</li><li>Combine the moves.</li><li>At the end, practise with the nose pointing at you.</li></ol></section>
+    <section><h3>Speed</h3><div class="key"><i data-i="compass"></i><p><b>Short press</b> changes the speed. In beginner mode the drone moves softly. In expert mode it moves faster and tilts more.</p></div></section>
+    <section><h3>Flip</h3><ol><li>Climb to at least 2 metres.</li><li>Press the flip button on the right of the top edge and let go.</li><li>Push the right stick at once in the direction you want to flip.</li></ol></section>
+    <section><h3>If the drone slides by itself</h3><div class="key"><i data-i="pad"></i><p><b>Press the arrow pad</b> against the slide. If the drone slides right, press the left arrow.</p></div><div class="key"><i data-i="circle"></i><p><b>Auto trim:</b> hold the button until the drone's lights blink fast. Let go. When the light stays on, trimming is done.</p></div><p>Trim again when the battery gets low.</p></section>
+    <section><h3>Compass and fly back</h3><div class="key"><i data-i="compass"></i><p><b>Long press:</b> the compass switches on and a red light comes on. "Forward" now always means the same direction, even if the drone turns.</p></div><div class="key"><i data-i="circle"></i><p><b>Short press:</b> the drone flies back the way it started. Move the right stick to stop it.</p></div><ul><li>Fly back only works with the compass on.</li><li>The drone does not look for you, so stay where you started.</li><li>Control the height yourself with the left stick.</li></ul></section>
+    <section class="full"><h3>Battery and charging: a grown-up's job</h3><ul><li>One charge lasts about 5 to 10 minutes of flying.</li><li>After a flight, let the battery cool for at least 10 minutes before charging.</li><li>Charge with the USB-C cable for about 40 to 60 minutes. The red light is on while charging and goes out when the battery is full.</li><li>Watch the charging all the time, and unplug the cable as soon as the battery is full.</li><li>After flying, switch off the drone first, then the controller. Take the battery out of the drone for storage.</li></ul></section>
+    <p class="full fine">Written in simpler words from the printed JAMARA Q4X manual. The 3-second emergency stop comes from use of the real drone.</p>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), T=self.THREE;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const KEY='q4x-school';
+let save={stars:{},sound:true,wind:false,top:{},name:'',fast:false};
+try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+/* ---------- Finnish. The English text is the key; a text without a translation stays English ---------- */
+const FI={
+  "Lessons": "Tunnit",
+  "Races": "Kisat",
+  "Fly through the gates in the right order, as fast as you can. Every track is harder than the one before.": "Lennä porttien läpi oikeassa järjestyksessä niin nopeasti kuin pystyt. Jokainen rata on edellistä vaikeampi.",
+  "Garden lap": "Puutarhakierros",
+  "Up and down": "Ylös ja alas",
+  "Slalom": "Pujottelu",
+  "Around the trees": "Puiden ympäri",
+  "Moving gates": "Liikkuvat portit",
+  "Fly through the yellow gate. The arrow shows the way.": "Lennä keltaisen portin läpi. Nuoli näyttää suunnan.",
+  "Race": "Kisa",
+  "Gate": "Portti",
+  "Go!": "Nyt!",
+  "Missed the gate! Turn back.": "Portti meni ohi! Käänny takaisin.",
+  "Bronze medal!": "Pronssimitali!",
+  "Silver medal!": "Hopeamitali!",
+  "Gold medal!": "Kultamitali!",
+  "Your time": "Aikasi",
+  "A new record!": "Uusi ennätys!",
+  "You made the top 3!": "Pääsit kolmen parhaan joukkoon!",
+  "Top 3 needs": "Kolmen parhaan joukkoon vaaditaan",
+  "Nickname": "Nimimerkki",
+  "The three best times on each track are saved on this device.": "Kunkin radan kolme parasta aikaa tallentuvat tähän laitteeseen.",
+  "The top 3 is shared between devices.": "Kolmen parhaan lista on yhteinen eri laitteille.",
+  "You can see the shared top 3, but your own times stay on this device.": "Näet yhteisen listan, mutta omat aikasi jäävät tähän laitteeseen.",
+  "Choose another nickname. Use letters and numbers, and nothing rude.": "Valitse toinen nimimerkki. Käytä kirjaimia ja numeroita, älä rumia sanoja.",
+  "Use a nickname, not your real name. Others can see it.": "Käytä nimimerkkiä, älä oikeaa nimeäsi. Muut näkevät sen.",
+  "Gold": "Kulta",
+  "Gold needs": "Kultaan vaaditaan",
+  "Silver needs": "Hopeaan vaaditaan",
+  "Tap the compass button for expert speed.": "Saat lisää vauhtia painamalla lyhyesti kompassinappia.",
+  "Next race": "Seuraava kisa",
+  "Race again": "Kisaa uudelleen",
+  "Menu": "Valikko",
+  "Restart": "Alusta",
+  "Wind": "Tuuli",
+  "View": "Näkymä",
+  "Sound": "Ääni",
+  "on": "päällä",
+  "off": "pois",
+  "you": "sinä",
+  "drone": "kopteri",
+  "Up": "Ylös",
+  "Down": "Alas",
+  "Turn": "Käänny",
+  "Forward": "Eteen",
+  "Back": "Taakse",
+  "Left": "Vasen",
+  "Right": "Oikea",
+  "360°": "360°",
+  "FLIP": "VOLTTI",
+  "W S: up, down": "W S: ylös, alas",
+  "A D: turn": "A D: käännös",
+  "Arrows: fly around": "Nuolet: lennä",
+  "Q: compass button": "Q: kompassinappi",
+  "E: circle arrow": "E: ympyränuoli",
+  "F: flip": "F: voltti",
+  "T: up arrow": "T: nuoli ylös",
+  "L: down arrow": "L: nuoli alas",
+  "R: restart, V: view, N: wind": "R: alusta, V: näkymä, N: tuuli",
+  "Q4X Flight School": "Q4X-lentokoulu",
+  "Learn the sticks here before you fly the real drone": "Harjoittele täällä ennen kuin lennät oikealla kopterilla",
+  "Free flight": "Vapaa lento",
+  "Instructions": "Ohjeet",
+  "Q4X instructions": "Q4X-ohjeet",
+  "Close": "Sulje",
+  "Fly again": "Lennä uudelleen",
+  "Next lesson": "Seuraava tunti",
+  "Back to menu": "Valikkoon",
+  "The controller is drawn from the real JAMARA Q4X one, and its functions come from the printed manual. The flying feel is an approximation, so start gently with the real drone. This is an unofficial practice game.": "Ohjain on piirretty oikean JAMARA Q4X:n mukaan, ja sen toiminnot ovat painetusta ohjekirjasta. Lentotuntuma on vain suuntaa antava, joten aloita oikealla kopterilla varovasti. Tämä on epävirallinen harjoituspeli.",
+  "3D garden where the drone flies": "3D-puutarha, jossa kopteri lentää",
+  "Left shoulder button, no known function": "Vasen yläreunan nappi, ei tunnettua toimintoa",
+  "360 degree flip": "360 asteen voltti",
+  "Power": "Virtanappi",
+  "Up arrow: take off": "Nuoli ylös: nousu",
+  "Down arrow: tap to land, hold 3 seconds for emergency landing": "Nuoli alas: paina lyhyesti laskeutuaksesi, pidä 3 sekuntia hätälaskua varten",
+  "Compass button: tap for speed, hold for compass": "Kompassinappi: lyhyt painallus nopeus, pitkä kompassi",
+  "Circle arrow button: tap to fly back, hold for auto trim": "Ympyränuoli: lyhyt painallus paluu, pitkä automaattinen trimmaus",
+  "Pad up: forward trim": "Ristinuoli ylös: trimmi eteen",
+  "Pad down: back trim": "Ristinuoli alas: trimmi taakse",
+  "Pad left: left trim": "Ristinuoli vasemmalle: trimmi vasemmalle",
+  "Pad right: right trim": "Ristinuoli oikealle: trimmi oikealle",
+  "Lesson": "Tunti",
+  "Start lesson": "Aloita tunti",
+  "Fly the ring course": "Lennä rengasrata",
+  "Expert speed": "Ammattilaisen nopeus",
+  "Compass on": "Kompassi päällä",
+  "Balloons popped": "Poksautetut ilmapallot",
+  "of 3 stars": "/ 3 tähteä",
+  "You finished flight school!": "Lentokoulu on suoritettu!",
+  "Perfect flight!": "Täydellinen lento!",
+  "You did it!": "Hienosti tehty!",
+  "Read the instructions together with a grown-up before you fly the real drone.": "Lue ohjeet aikuisen kanssa ennen kuin lennät oikealla kopterilla.",
+  "The 3D garden could not start. Reload the page, or try another browser.": "3D-puutarha ei käynnistynyt. Lataa sivu uudelleen tai kokeile toista selainta.",
+  "Switch it on": "Kytke päälle",
+  "The drone stands on flat ground. Switch it on first. On the real one, hold the button on top.": "Kopteri on tasaisella alustalla. Kytke se päälle ensin. Oikeassa kopterissa paina päällä olevaa nappia pitkään.",
+  "Switch on the drone": "Kytke kopteri päälle",
+  "Its lights blink fast. Now press the big round power button.": "Valot vilkkuvat nopeasti. Paina nyt isoa pyöreää virtanappia.",
+  "Push the left stick all the way up...": "Työnnä vasen sauva ylös asti...",
+  "...and all the way down again.": "...ja vedä alas asti.",
+  "Beep! The lights blink slowly. The drone listens to you now.": "Piip! Valot vilkkuvat hitaasti. Nyt kopteri tottelee sinua.",
+  "Drone first, controller second, then left stick up and down. The real one starts the same way.": "Ensin kopteri, sitten ohjain ja lopuksi vasen sauva ylös ja alas. Oikea kopteri käynnistyy samalla tavalla.",
+  "Up, hover and down": "Ylös, paikallaan ja alas",
+  "Tap the left up arrow. The drone takes off by itself.": "Paina vasemmalta nuolta ylös. Kopteri nousee itse ilmaan.",
+  "Climb until you are between the yellow lines, then let go.": "Nouse vasemmalla sauvalla keltaisten viivojen väliin ja päästä irti.",
+  "Sink down to the lower lines, and let go again.": "Laskeudu alempien viivojen väliin ja päästä taas irti.",
+  "Now tap the left down arrow once. The drone lands by itself.": "Paina nyt kerran nuolta alas. Kopteri laskeutuu itse.",
+  "When you let go, the left stick springs to the middle and the drone keeps its height. The arrows take off and land.": "Kun päästät irti, vasen sauva palaa keskelle ja kopteri pysyy korkeudellaan. Nuolilla nouset ja laskeudut.",
+  "Forward and back": "Eteen ja taakse",
+  "Push the right stick up. Fly forward into the ring.": "Työnnä oikeaa sauvaa ylös. Lennä eteenpäin renkaaseen.",
+  "Pull the right stick down to fly back.": "Vedä oikeaa sauvaa alas, niin lennät taaksepäin.",
+  "Forward again, and stop inside the ring. Let go early!": "Taas eteen, ja pysähdy renkaaseen. Päästä irti ajoissa!",
+  "The drone keeps gliding after you let go. A short push the other way is your brake.": "Kopteri liukuu vielä, kun päästät irti. Jarruta työntämällä hetki toiseen suuntaan.",
+  "Left and right": "Vasemmalle ja oikealle",
+  "Push the right stick left.": "Työnnä oikeaa sauvaa vasemmalle.",
+  "Now push it right.": "Työnnä sitä nyt oikealle.",
+  "Back to the middle, and stop there.": "Takaisin keskelle, ja pysähdy sinne.",
+  "The right stick moves the drone. Its nose keeps pointing the same way.": "Oikea sauva siirtää kopteria. Nokka osoittaa koko ajan samaan suuntaan.",
+  "Turn around": "Käänny ympäri",
+  "Push the left stick left until the red nose points at the red balloon.": "Työnnä vasenta sauvaa vasemmalle, kunnes punainen nokka osoittaa punaista ilmapalloa.",
+  "Turn right, all the way round to the blue balloon.": "Käänny oikealle, siniseen ilmapalloon asti.",
+  "Now point the nose away from you, at the yellow balloon.": "Käännä nokka nyt poispäin sinusta, kohti keltaista ilmapalloa.",
+  "Nose away from you is the easiest way to fly. Come back to it if you get mixed up.": "Helpointa on lentää, kun nokka osoittaa sinusta poispäin. Palaa siihen, jos menet sekaisin.",
+  "All together": "Kaikki yhdessä",
+  "Take off with the up arrow, then climb to the height of your eyes.": "Nouse ilmaan nuolella ylös ja nouse sitten silmiesi korkeudelle.",
+  "Fly through the ring. Use the left stick if you are too high or too low.": "Lennä renkaan läpi. Käytä vasenta sauvaa, jos olet liian korkealla tai matalalla.",
+  "Land on the yellow pad on the right. Go slowly!": "Laskeudu oikealle keltaiselle alustalle. Mene hitaasti!",
+  "You used both thumbs at once. That is real flying.": "Käytit molempia peukaloita yhtä aikaa. Se on oikeaa lentämistä.",
+  "Stop the drifting": "Pysäytä liukuminen",
+  "It slides right by itself! Tap the left arrow on the arrow pad until it stops.": "Kopteri liukuu itsestään oikealle! Paina ristinuolista vasenta, kunnes se pysähtyy.",
+  "There is a quicker way. Land first.": "On myös nopeampi tapa. Laskeudu ensin.",
+  "Hold the circle arrow button until the lights blink. That is auto trim.": "Pidä ympyränuolta painettuna, kunnes valot vilkkuvat. Se on automaattinen trimmaus.",
+  "If the drone slides when you touch nothing, trim it. Do it again when the battery gets low.": "Jos kopteri liukuu, vaikka et koske sauvoihin, trimmaa se. Tee se uudelleen, kun akku alkaa tyhjentyä.",
+  "Nose towards you": "Nokka sinua kohti",
+  "The drone looks at you, so left and right swap! Push right to go to this ring.": "Kopteri katsoo sinua, joten vasen ja oikea vaihtuvat! Työnnä oikealle, niin pääset tähän renkaaseen.",
+  "Now to the other side. Think as if you sit in the drone.": "Nyt toiselle puolelle. Kuvittele istuvasi kopterissa.",
+  "Push up: it flies towards you. Stop in the ring.": "Työnnä ylös: kopteri lentää sinua kohti. Pysähdy renkaaseen.",
+  "When the red nose looks at you, every push on the right stick is swapped.": "Kun punainen nokka katsoo sinua, oikean sauvan kaikki suunnat vaihtuvat.",
+  "Ring course": "Rengasrata",
+  "Take off with the up arrow.": "Nouse ilmaan nuolella ylös.",
+  "Ring 1 of 5": "Rengas 1/5",
+  "Ring 2 of 5": "Rengas 2/5",
+  "Ring 3 of 5": "Rengas 3/5",
+  "Ring 4 of 5": "Rengas 4/5",
+  "Ring 5 of 5": "Rengas 5/5",
+  "Fly home and land on the round pad.": "Lennä kotiin ja laskeudu pyöreälle alustalle.",
+  "Height, turning and steering, all at the same time. Great piloting!": "Korkeus, kääntyminen ja ohjaus, kaikki yhtä aikaa. Hienoa lentämistä!",
+  "Do a flip": "Tee voltti",
+  "Climb above the yellow line. You need at least 2 metres.": "Nouse keltaisen viivan yläpuolelle. Tarvitset vähintään 2 metriä.",
+  "Press the 360° flip button on top, then push the right stick any way you like.": "Paina yläreunan volttinappia ja työnnä sitten oikeaa sauvaa mihin suuntaan haluat.",
+  "Wow! Climb again and do one more.": "Vau! Nouse taas ja tee toinen.",
+  "The drone drops a little after a flip, so always go high first.": "Kopteri putoaa vähän voltin jälkeen, joten nouse aina ensin korkealle.",
+  "Compass and fly back": "Kompassi ja paluu",
+  "Hold the compass button until its red light comes on.": "Pidä kompassinappia painettuna, kunnes punainen valo syttyy.",
+  "Spin the drone with the left stick, so the nose points somewhere else.": "Käännä kopteria vasemmalla sauvalla niin, että nokka osoittaa muualle.",
+  "Push the right stick up. It still flies away from you!": "Työnnä oikeaa sauvaa ylös. Kopteri lentää silti sinusta poispäin!",
+  "Too far? Tap the circle arrow and it flies back towards you.": "Liian kaukana? Paina ympyränuolta, niin kopteri lentää takaisin.",
+  "Here it comes. Touch the right stick to stop it.": "Sieltä se tulee. Pysäytä se liikuttamalla oikeaa sauvaa.",
+  "Fly back brings the drone towards you, but you still control the height. It only works with the compass on.": "Paluu tuo kopterin sinua kohti, mutta korkeudesta huolehdit itse. Se toimii vain, kun kompassi on päällä.",
+  "Emergency landing": "Hätälasku",
+  "Pretend something goes wrong! Hold the left down arrow for 3 seconds.": "Leiki, että jokin menee vikaan! Pidä nuolta alas painettuna 3 sekuntia.",
+  "The rotors stop and the drone drops down.": "Roottorit pysähtyvät ja kopteri putoaa.",
+  "Take off again with the up arrow, but stay low.": "Nouse uudelleen nuolella ylös, mutta pysy matalalla.",
+  "Once more, without help. A low drop is a soft drop.": "Vielä kerran, ilman apua. Matalalta pudotus on pehmeämpi.",
+  "Wait until it lies still.": "Odota, kunnes kopteri on paikallaan.",
+  "Use this if you lose control or someone gets too close. The drone drops, so land normally whenever you can.": "Käytä tätä, jos menetät hallinnan tai joku tulee liian lähelle. Kopteri putoaa, joten laskeudu tavallisesti aina kun voit.",
+  "Now land. Pull the left stick down a little and keep it there.": "Laskeudu nyt. Vedä vasenta sauvaa vähän alas ja pidä se siinä.",
+  "Pop the balloons!": "Poksauta ilmapallot!",
+  "An emergency landing switches everything off. Switch on the drone first.": "Hätälasku sammuttaa kaiken. Kytke ensin kopteri päälle.",
+  "Now press the big round power button.": "Paina nyt isoa pyöreää virtanappia.",
+  "Bump! That was too fast.": "Tömps! Vauhtia oli liikaa.",
+  "Oops, a tree!": "Hups, puu!",
+  "Too low for a flip. Climb to 2 metres first.": "Liian matalalla volttiin. Nouse ensin 2 metriin.",
+  "Almost! Take off again and land on the pad.": "Melkein! Nouse uudelleen ja laskeudu alustalle.",
+  "That is the edge. Turn back!": "Tämä on reuna. Käänny takaisin!",
+  "High enough! Come down a bit.": "Riittävän korkealla! Tule vähän alemmas.",
+  "Switch everything on first.": "Kytke ensin kaikki päälle.",
+  "Expert: faster and more direct": "Ammattilainen: nopeampi ja herkempi",
+  "Beginner: slow and gentle": "Aloittelija: hidas ja pehmeä",
+  "Compass on. \"Forward\" is now this direction.": "Kompassi päällä. ”Eteen” on nyt tämä suunta.",
+  "Compass off": "Kompassi pois",
+  "Hold the compass button first. Fly back needs it.": "Pidä ensin kompassinappia painettuna. Paluu tarvitsee kompassin.",
+  "Take off first.": "Nouse ensin ilmaan.",
+  "Flying back towards you": "Kopteri palaa sinua kohti",
+  "Land first, then hold the circle arrow.": "Laskeudu ensin ja pidä sitten ympyränuolta painettuna.",
+  "Lights blink: auto trim is working": "Valot vilkkuvat: trimmaus on käynnissä",
+  "Now push the right stick": "Työnnä nyt oikeaa sauvaa",
+  "Leave the power on while you play.": "Pidä virta päällä, kun pelaat.",
+  "Stop! The drone goes on first.": "Seis! Kopteri kytketään päälle ensin.",
+  "Emergency landing! Rotors stopped.": "Hätälasku! Roottorit pysähtyivät.",
+  "Landing by itself. You can still steer.": "Kopteri laskeutuu itse. Voit yhä ohjata.",
+  "The drone is already flying.": "Kopteri lentää jo.",
+  "Tap the left up arrow to start the rotors.": "Käynnistä roottorit painamalla nuolta ylös.",
+  "Wind is off": "Tuuli on pois",
+  "Wind is on. Push gently against it!": "Tuuli on päällä. Ohjaa kevyesti sitä vastaan!",
+  "Wind is on, but it stays calm in this lesson.": "Tuuli on päällä, mutta tällä tunnilla on tyyntä.",
+  "This button has no label, and the manual does not mention it.": "Napissa ei ole merkkiä, eikä ohjekirja mainitse sitä.",
+  "Tilt trim": "Pituustrimmi",
+  "Side trim": "Sivutrimmi",
+  "left": "vasemmalle",
+  "right": "oikealle",
+  "back": "taakse",
+  "forward": "eteen",
+  "middle": "keskellä"
+};
+if(!save.lang)save.lang=(navigator.language||'').startsWith('fi')?'fi':'en';
+const X=t=>save.lang==='fi'&&FI[t]||t;
+const fixed=[]; // texts and labels that stand in the page itself
+{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode,t=n.data.trim();if(FI[t]&&!n.parentElement.closest('script,main[lang],.lang'))fixed.push(()=>n.data=X(t))}
+  document.querySelectorAll('[aria-label]').forEach(e=>{const t=e.getAttribute('aria-label');if(FI[t])fixed.push(()=>e.setAttribute('aria-label',X(t)))})}
+function translate(){document.documentElement.lang=save.lang;fixed.forEach(f=>f());document.querySelectorAll('.lang').forEach(b=>{b.textContent=save.lang==='fi'?'In English':'Suomeksi';b.lang=save.lang==='fi'?'en':'fi'});document.querySelectorAll('#ohje main').forEach(m=>m.classList.toggle('now',m.lang===save.lang))}
+// one best time per track was saved before the top three existed
+for(const k in save.best||{})save.top[k]=save.top[k]||[{n:'',t:save.best[k]}];delete save.best;
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+
+/* ---------- controller state, numbered as in the manual ---------- */
+const HOVER=.5, CLICK=.02;           // left stick at rest: the drone keeps its height; tilt per trim click
+const inp={th:0,yaw:0,px:0,py:0};    // left stick: th 0..1, yaw -1..1. Right stick: px, py -1..1
+const S={mode:'home',les:null,step:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,psi:0,wy:0,pit:0,rol:0,spin:0,
+  model:true,tx:true,bound:true,hi:false,expert:false,compass:false,ref:0,home:0,back:false,armed:false,flip:null,flips:0,
+  trim:{y:0,p:0,r:0},bias:{y:0,p:0,r:0},autoT:0,crash:0,crashes:0,ground:true,hold:0,pops:0,t:0,view:'you',emerg:false,reboot:false,auto:0,count:0,time:0,gate:0,side:0,pw:0,wx:0,wz:0,gust:0};
+
+/* ---------- lessons ---------- */
+const near=(p,r=.95)=>Math.hypot(S.x-p[0],S.y-p[1],S.z-p[2])<r;
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const slow=()=>Math.hypot(S.vx,S.vz)<.45;
+const ring=(say,p,hint,hold=0,turn=0)=>({say,hint,ring:p,turn,hold,ok:()=>near(p)&&(!hold||slow())});
+const land=(say='Now land. Pull the left stick down a little and keep it there.',p)=>({say,hint:'L-down',pad:p,ok:()=>S.ground&&!S.crash&&inp.th<.56&&(!p||Math.hypot(S.x-p[0],S.z-p[1])<.95),hold:.4});
+const L=[
+{n:'Switch it on',axes:'T',off:true,steps:[
+  {say:'The drone stands on flat ground. Switch it on first. On the real one, hold the button on top.',act:'Switch on the drone',ok:()=>S.model},
+  {say:'Its lights blink fast. Now press the big round power button.',hint:'b4',ok:()=>S.tx},
+  {say:'Push the left stick all the way up...',hint:'L-up',ok:()=>inp.th>.92},
+  {say:'...and all the way down again.',hint:'L-down',ok:()=>inp.th<.08},
+  {say:'Beep! The lights blink slowly. The drone listens to you now.',ok:()=>true,hold:2.5}],
+  end:'Drone first, controller second, then left stick up and down. The real one starts the same way.'},
+{n:'Up, hover and down',axes:'T',steps:[
+  {say:'Tap the left up arrow. The drone takes off by itself.',hint:'yU',ok:()=>S.y>.6},
+  {say:'Climb until you are between the yellow lines, then let go.',hint:'L-up',band:[2.2,3.2],ok:()=>S.y>2.2&&S.y<3.2,hold:2},
+  {say:'Sink down to the lower lines, and let go again.',hint:'L-down',band:[.8,1.5],ok:()=>S.y>.8&&S.y<1.5,hold:2},
+  {say:'Now tap the left down arrow once. The drone lands by itself.',hint:'yD',ok:()=>S.ground&&!S.crash}],end:'When you let go, the left stick springs to the middle and the drone keeps its height. The arrows take off and land.'},
+{n:'Forward and back',axes:'TP',air:true,steps:[
+  ring('Push the right stick up. Fly forward into the ring.',[0,1.4,-5],'R-up'),
+  ring('Pull the right stick down to fly back.',[0,1.4,0],'R-down'),
+  ring('Forward again, and stop inside the ring. Let go early!',[0,1.4,-6],'R-up',1.5)],
+  end:'The drone keeps gliding after you let go. A short push the other way is your brake.'},
+{n:'Left and right',axes:'TPR',air:true,steps:[
+  ring('Push the right stick left.',[-3.5,1.4,-1],'R-left'),
+  ring('Now push it right.',[3.5,1.4,-1],'R-right'),
+  ring('Back to the middle, and stop there.',[0,1.4,-1],'R-left',1.5)],
+  end:'The right stick moves the drone. Its nose keeps pointing the same way.'},
+{n:'Turn around',axes:'TY',air:true,steps:[
+  {say:'Push the left stick left until the red nose points at the red balloon.',hint:'L-left',aim:[-6,1.6,0,0xe8432e],hold:.8},
+  {say:'Turn right, all the way round to the blue balloon.',hint:'L-right',aim:[6,1.6,0,0x1f7ae0],hold:.8},
+  {say:'Now point the nose away from you, at the yellow balloon.',hint:'L-left',aim:[0,1.6,-7,0xffc400],hold:.8}],
+  end:'Nose away from you is the easiest way to fly. Come back to it if you get mixed up.'},
+{n:'All together',axes:'TPRY',steps:[
+  {say:'Take off with the up arrow, then climb to the height of your eyes.',hint:'yU',ok:()=>S.y>1.2},
+  ring('Fly through the ring. Use the left stick if you are too high or too low.',[0,1.6,-5],'R-up'),
+  land('Land on the yellow pad on the right. Go slowly!',[4,-4])],
+  end:'You used both thumbs at once. That is real flying.'},
+{n:'Stop the drifting',axes:'TPR',air:true,bias:{y:0,p:0,r:4},steps:[
+  {say:'It slides right by itself! Tap the left arrow on the arrow pad until it stops.',hint:'rL',ok:()=>Math.abs(S.bias.r+S.trim.r)<1,hold:1.5},
+  {say:'There is a quicker way. Land first.',hint:'L-down',ok:()=>S.ground&&!S.crash,done:()=>{S.bias.p=3}},
+  {say:'Hold the circle arrow button until the lights blink. That is auto trim.',hint:'b3',ok:()=>S.autoT===2}],
+  end:'If the drone slides when you touch nothing, trim it. Do it again when the battery gets low.'},
+{n:'Nose towards you',axes:'TPR',air:true,psi:Math.PI,steps:[
+  ring('The drone looks at you, so left and right swap! Push right to go to this ring.',[-3.5,1.4,-3],'R-right'),
+  ring('Now to the other side. Think as if you sit in the drone.',[3.5,1.4,-3],'R-left'),
+  ring('Push up: it flies towards you. Stop in the ring.',[0,1.4,-.5],'R-up',1)],
+  end:'When the red nose looks at you, every push on the right stick is swapped.'},
+{n:'Ring course',axes:'TPRY',steps:[
+  {say:'Take off with the up arrow.',hint:'yU',ok:()=>S.y>.7},
+  ring('Ring 1 of 5',[0,1.5,-4]),ring('Ring 2 of 5',[-4,2,-8],'',0,.7),ring('Ring 3 of 5',[0,2.6,-13],'',0,-.8),
+  ring('Ring 4 of 5',[5,2,-9],'',0,.6),ring('Ring 5 of 5',[3,1.5,-4]),
+  land('Fly home and land on the round pad.',[0,0])],
+  end:'Height, turning and steering, all at the same time. Great piloting!'},
+{n:'Do a flip',axes:'TPRY',steps:[
+  {say:'Take off with the up arrow.',hint:'yU',ok:()=>S.y>.6},
+  {say:'Climb above the yellow line. You need at least 2 metres.',hint:'L-up',band:[2.4,2.4],ok:()=>S.y>2.4},
+  {say:'Press the 360° flip button on top, then push the right stick any way you like.',hint:'b9',ok:()=>S.flips>0&&!S.flip},
+  {say:'Wow! Climb again and do one more.',hint:'b9',ok:()=>S.flips>1&&!S.flip},
+  land()],end:'The drone drops a little after a flip, so always go high first.'},
+{n:'Compass and fly back',axes:'TPRY',air:true,steps:[
+  {say:'Hold the compass button until its red light comes on.',hint:'b2',ok:()=>S.compass},
+  {say:'Spin the drone with the left stick, so the nose points somewhere else.',hint:'L-left',ok:()=>Math.abs(wrap(S.psi))>1.2&&Math.abs(S.wy)<.5},
+  {say:'Push the right stick up. It still flies away from you!',hint:'R-up',ok:()=>S.z<-7},
+  {say:'Too far? Tap the circle arrow and it flies back towards you.',hint:'b3',ok:()=>S.back},
+  {say:'Here it comes. Touch the right stick to stop it.',ok:()=>S.z>-4&&!S.back},
+  land()],end:'Fly back brings the drone towards you, but you still control the height. It only works with the compass on.'},
+{n:'Emergency landing',axes:'TPRY',air:true,steps:[
+  {say:'Pretend something goes wrong! Hold the left down arrow for 3 seconds.',hint:'yD',ok:()=>S.emerg},
+  {say:'The rotors stop and the drone drops down.',drop:true,ok:()=>S.ground&&!S.crash},
+  {say:'Take off again with the up arrow, but stay low.',hint:'yU',ok:()=>S.y>.6&&!S.emerg},
+  {say:'Once more, without help. A low drop is a soft drop.',ok:()=>S.emerg},
+  {say:'Wait until it lies still.',drop:true,ok:()=>S.ground&&!S.crash}],
+  end:'Use this if you lose control or someone gets too close. The drone drops, so land normally whenever you can.'}
+];
+const FREE={n:'Free flight',axes:'TPRY',free:true,steps:[{say:'Pop the balloons!',ok:()=>false}]};
+
+/* ---------- races: gates are [x, height, z, radius, sideways movement]; gold and silver in seconds ---------- */
+const RACES=[
+{n:'Garden lap',gold:20,silver:36,gates:[[0,1.5,-5,1.5],[4.5,1.5,-9,1.5],[0,1.5,-13.5,1.5],[-3.5,1.5,-8,1.5],[0,1.5,-2,1.5]]},
+{n:'Up and down',gold:25,silver:45,gates:[[0,1.5,-4,1.3],[5,2.5,-7,1.3],[6,3.5,-12,1.3],[0,1.5,-17,1.3],[-4,3.4,-14,1.3],[-2.5,1.4,-8,1.3],[0,2,-2,1.3]]},
+{n:'Slalom',gold:35,silver:62,gates:[[2,1.5,-3,1.15],[-2,1.5,-6,1.15],[2,1.5,-9,1.15],[-2,1.5,-12,1.15],[2,1.5,-15,1.15],[6,2,-18,1.15],[8,2,-10,1.15],[7,1.6,-5,1.15],[0,1.5,-1.5,1.15]]},
+{n:'Around the trees',gold:41,silver:73,gates:[[0,1.5,-4,1],[-6,2.2,-6.5,1],[-11.9,2.2,-12,1],[-8.5,2,-17,1],[-1,3,-18,1],[5,2,-19.5,1],[10,2,-20,1],[12.3,2.4,-16,1],[9,1.5,-10,1],[4,3,-6,1],[0,1.4,-1.5,1]]},
+{n:'Moving gates',gold:50,silver:88,gates:[[0,1.5,-4,1,1.3],[5,2.5,-7,1],[8,1.4,-11,1,1.2],[3,3.6,-14,1],[0,1.3,-18,1,1.5],[-4,3.5,-16,1],[-5,1.4,-7,1,1.2],[-9,2,-5,1],[-4,3.2,-3,1],[1,1.5,-8,1,1.8],[4,2,-4,1],[0,1.5,-1.5,1,1]]}];
+RACES.forEach(l=>{Object.assign(l,{axes:'TPRY',air:true,steps:[{say:'Fly through the yellow gate. The arrow shows the way.',ok:()=>false}]});
+  const g=l.gates;g.forEach((q,i)=>{const a=g[i-1]||[0,0,0],b=g[i+1]||q;q.turn=Math.atan2(b[0]-a[0],b[2]-a[2])})}); // each gate faces along the track
+const gateAt=(g,t)=>{const m=(g[4]||0)*Math.sin(t*1.1);return[g[0]+m*Math.cos(g.turn),g[1],g[2]-m*Math.sin(g.turn)]};
+const gateSide=(g,t)=>{const p=gateAt(g,t);return(S.x-p[0])*Math.sin(g.turn)+(S.z-p[2])*Math.cos(g.turn)};
+const secs=t=>t.toFixed(1).replace('.',save.lang==='fi'?',':'.')+' s';
+const bestKey=l=>RACES.indexOf(l)+(save.wind?'w':''); // times flown in wind are kept apart
+const medalOf=(l,t)=>t<=l.gold?3:t<=l.silver?2:1;
+const medal=n=>`<svg class="medal" viewBox="0 0 30 34" aria-hidden="true"><path d="M8 1h6l3 10h-6zM22 1h-6l-3 10h6z" fill="${n?'#1f7ae0':'#e4e0d8'}"/><circle cx="15" cy="21" r="11" fill="${['#e4e0d8','#c98146','#b9c0ca','#f2b400'][n]}"/><circle cx="15" cy="21" r="7.500" fill="none" stroke="#fff" stroke-width="1.500" opacity=".75"/></svg>`;
+function race(dt){ // countdown, clock and gates
+  const l=S.les,g=l.gates[S.gate];
+  if(S.count>0){const a=Math.ceil(S.count);S.count-=dt;const b=Math.ceil(S.count);if(b!==a){beep(b>0?520:1040);$('big').textContent=b>0?b:X('Go!');if(b<=0)setTimeout(()=>{if(S.count<=0)$('big').hidden=true},700)}return}
+  S.time+=dt;$('clock').textContent=secs(S.time);
+  const side=gateSide(g,S.time),p=gateAt(g,S.time);
+  if(!S.crash&&!S.reboot&&side*S.side<=0&&S.side){
+    if(Math.hypot(S.x-p[0],S.y-p[1],S.z-p[2])<g[3]){world.confetti({x:p[0],y:p[1],z:p[2]});S.gate++;
+      if(S.gate>=l.gates.length)return raceWon();
+      beep(660,880);gateText();S.side=gateSide(l.gates[S.gate],S.time);return}
+    if(Math.hypot(S.x-p[0],S.z-p[2])<4)note('Missed the gate! Turn back.',1.6)}
+  S.side=side }
+const gateText=()=>$('say').textContent=S.gate?X('Gate')+` ${S.gate+1}/${S.les.gates.length}`:X(S.les.steps[0].say);
+const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+// Nicknames: letters, numbers, spaces and hyphens, and none of these words. firestore.rules repeats the
+// same check, so change both together.
+const RUDE=/vittu|vitun|vitut|perkele|saatana|paska|perse|kyrpä|kyrpa|kulli|mulkku|pillu|huora|runkk|kusipää|kusipaa|homo|neeker|natsi|hitler|seksi|fuck|shit|bitch|cunt|penis|vagina|nigg|nazi|slut|whore|porn|sex|asshole|faggot|pussy|twat/;
+const LOOK={0:'o',1:'i',3:'e',4:'a',5:'s',7:'t'}; // digits used as letters
+const nameOk=n=>/^[\p{L}\p{N} -]{0,12}$/u.test(n)&&!/\d{5}/.test(n)&&!RUDE.test(n.toLowerCase().replace(/[013457]/g,c=>LOOK[c]).replace(/[^\p{L}]/gu,''));
+const clean=n=>{n=String(n||'').slice(0,12);return nameOk(n)?n:''};
+// The top three is shared through the page's database where there is one (the claude.ai page, for
+// signed-in people). Each device keeps its own times in one document, top/<device id>, and every
+// device merges them. Without a database, or without the right to save, times stay on this device.
+let others={},shared=false,canSave=false,ownDoc=null,sending=false,timer=0;
+const tidy=d=>{const o={};for(const k in d&&d.top||{})if(Array.isArray(d.top[k]))o[k]=d.top[k].filter(q=>q&&Number.isFinite(q.t)&&q.t>0).slice(0,3).map(q=>({n:clean(q.n),t:q.t}));return o};
+const topOf=k=>[...save.top[k]||[],...Object.values(others).flatMap(o=>o[k]||[])].sort((a,b)=>a.t-b.t).slice(0,3);
+const send=()=>{if(canSave&&ownDoc){clearTimeout(timer);timer=setTimeout(sendNow,600)}};
+async function sendNow(){timer=0;if(sending)return send();sending=true;
+  const sent=Object.values(save.top).flat().map(q=>[q,q.n]),top={};for(const k in save.top)top[k]=save.top[k].map(q=>({n:q.n,t:q.t}));
+  try{await ownDoc.set({top});for(const [q,n] of sent)if(q.n===n)q.sent=1;store()}catch(e){if(e&&e.code==='invalid_argument'){canSave=false;shareText()}else if(e&&e.code==='unavailable'&&!timer)timer=setTimeout(sendNow,15000)}
+  sending=false}
+function shareText(){$('share').textContent=X(!shared?'The three best times on each track are saved on this device.':canSave?'The top 3 is shared between devices.':'You can see the shared top 3, but your own times stay on this device.')}
+function raceList(){const at=$('races').contains(document.activeElement)&&document.activeElement.dataset.i;
+  $('races').innerHTML=RACES.map((l,i)=>{const k=bestKey(l),top=topOf(k),t=((save.top[k]||[])[0]||{}).t;return `<li><button data-i="${i}"><b>${i+1}</b><span>${X(l.n)}${top.length?top.map((q,i)=>`<small>${i+1}. ${secs(q.t)} ${esc(q.n)}</small>`).join(''):`<small>${X('Gold')}: ${secs(l.gold)}</small>`}</span>${medal(t==null?0:medalOf(l,t))}</button></li>`}).join('');
+  if(at)$('races').querySelector(`[data-i="${at}"]`).focus();shareText()}
+// Everywhere else, such as GitHub Pages, the list can live in Firestore. Fill in both values from the
+// Firebase console (Project settings > Your apps) and publish firestore.rules there. These values are not
+// secrets: the rules decide what a visitor may do. While they are empty, times stay on the device.
+const FIREBASE={projectId:'',apiKey:''};
+const useFire=!self.claude&&!!FIREBASE.projectId&&!!FIREBASE.apiKey;let syncing=null;
+const fire=(path,body)=>fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents${path}${path.includes('?')?'&':'?'}key=${FIREBASE.apiKey}`,{method:'POST',body:JSON.stringify(body)});
+// Every time is one document, tracks/<track>/times/<id>, that can be added but never changed. It is sent
+// when the player leaves the result, because the nickname is typed there.
+const sync=()=>useFire&&(syncing=syncing||fireSync().catch(()=>{}).finally(()=>{syncing=null}));
+async function fireSync(){const keys=RACES.map(bestKey),got={};
+  await Promise.all(keys.map(async k=>{const a=await fire(`/tracks/${k}:runQuery`,{structuredQuery:{from:[{collectionId:'times'}],orderBy:[{field:{fieldPath:'t'}}],limit:3}});if(!a.ok)throw a.status;
+    got[k]=(await a.json()).filter(d=>d.document).map(({document:{name,fields:f}})=>({id:name.split('/').pop(),n:clean(f.n&&f.n.stringValue),t:Number(f.t.doubleValue??f.t.integerValue)}))}));
+  shared=canSave=true;const all=others.fire=others.fire||{};
+  for(const k of keys){const g=got[k],own=save.top[k]||[];
+    // a sent time that should be in the list but is not has been removed by the owner
+    if(save.top[k])save.top[k]=own.filter(q=>!q.sent||g.some(d=>d.id===q.id)||g.length===3&&q.t>=g[2].t);
+    all[k]=g.filter(d=>!own.some(q=>q.id===d.id))}
+  const typing=S.mode==='won'&&$('who');
+  if(!typing)for(const k of keys)for(const q of (save.top[k]||[]).filter(q=>!q.sent&&!q.no&&topOf(k).includes(q))){
+    q.id=q.id||Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,'0')).join('');store();
+    const a=await fire(`/tracks/${k}/times?documentId=${q.id}`,{fields:{n:{stringValue:q.n},t:{doubleValue:q.t}}});
+    if(a.ok||a.status===409)q.sent=1;else if(a.status===403||a.status===400)q.no=1} // refused by the rules: stays on this device
+  store();if(S.mode==='home')raceList()}
+async function connect(){sync();const c=self.claude;if(!c||!c.use)return;
+  const db=await c.use('db');if(!db)return;const user=await c.use('user'),may=user?await user.can('data.write'):null;
+  if(!save.id){save.id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');store()}
+  ownDoc=db.doc('top/'+save.id);canSave=may!==false;
+  db.collection('top').onSnapshot(snap=>{const m=snap.metadata;shared=true;others={};let own=null;
+    for(const d of snap.docs)if(d.id===save.id)own=tidy(d.data());else others[d.id]=tidy(d.data());
+    if(!m.fromCache&&!m.hasPendingWrites&&!sending&&!timer){
+      // a name or time that the owner has changed or removed in the database changes here too
+      if(own){for(const k in save.top)save.top[k]=save.top[k].filter(q=>{const o=(own[k]||[]).find(o=>o.t===q.t);if(q.sent&&o)q.n=o.n;return o||!q.sent});store()}
+      if(Object.values(save.top).flat().some(q=>!q.sent))send()}
+    raceList()},()=>{shared=canSave=false;others={};raceList()})}
+function raceWon(){const l=S.les,k=bestKey(l),own=save.top[k]=save.top[k]||[],t=Math.round(S.time*10)/10,m=medalOf(l,t),old=(topOf(k)[0]||{}).t,rec=old==null||t<old,mine={n:save.name,t};S.mode='won';
+  let i=own.findIndex(q=>t<q.t);own.splice(i<0?own.length:i,0,mine);own.length=Math.min(3,own.length);send();
+  const top=topOf(k),at=top.indexOf(mine);store();beep(523,659,784,1046);
+  $('top').hidden=false;$('top').innerHTML=top.map((q,i)=>`<li${q===mine?' class="new"':''}><b>${i+1}</b>${q===mine?`<input id="who" maxlength="12" autocomplete="off" spellcheck="false" aria-label="${X('Nickname')}" placeholder="${X('Nickname')}" value="${esc(q.n)}">`:`<span>${esc(q.n)||'–'}</span>`}<span>${secs(q.t)}</span></li>`).join('');
+  const w=$('who');$('nick').hidden=!w||!canSave;$('nick').textContent=X('Use a nickname, not your real name. Others can see it.');if(w){w.oninput=()=>{const v=w.value.trim(),ok=nameOk(v);mine.n=save.name=ok?v:'';mine.sent=0;$('nick').hidden=ok&&!canSave;$('nick').textContent=X(ok?'Use a nickname, not your real name. Others can see it.':'Choose another nickname. Use letters and numbers, and nothing rude.');store();send()};w.onkeydown=e=>{if(e.key==='Enter')$('cnext').focus(),e.preventDefault()}}
+  $('cstars').innerHTML=medal(m);$('ctitle').textContent=X(['','Bronze medal!','Silver medal!','Gold medal!'][m]);
+  $('ctext').textContent=X('Your time')+': '+secs(t)+'. '+(rec?X('A new record!'):at>=0?X('You made the top 3!'):X('Top 3 needs')+' '+secs(top[2].t)+'.')+(m<3?' '+X(m===2?'Gold needs':'Silver needs')+' '+secs(m===2?l.gold:l.silver)+'.':'')+(m<3&&!S.expert?' '+X('Tap the compass button for expert speed.'):'');
+  $('cnext').textContent=X(l===RACES[RACES.length-1]?'Back to menu':'Next race');$('cagain').textContent=X('Race again');$('cmenu').hidden=l===RACES[RACES.length-1]; // there the main button goes to the menu
+  $('card').hidden=false;$('cnext').focus()}
+
+const V=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
+const IC={up:V('<path d="M12 22V9"/><path d="M12 2l6 9H6z" fill="#15181d" stroke="none"/>'),down:V('<path d="M12 2v13"/><path d="M12 22l6-9H6z" fill="#15181d" stroke="none"/>'),
+  compass:V('<circle cx="12" cy="12" r="4.500" stroke-width="1.500"/><path d="M12 1l1.800 7h-3.600zM12 23l1.800-7h-3.600zM1 12l7-1.800v3.600zM23 12l-7-1.800v3.600z" fill="#15181d" stroke="none"/><circle cx="12" cy="12" r="1.600" fill="#15181d" stroke="none"/>'),
+  circle:V('<path d="M17.500 5.600A8.500 8.500 0 1 1 12 3.500"/><path d="M11 0l7 3.500-7 3.700z" fill="#15181d" stroke="none"/><circle cx="12" cy="12" r="2.600" fill="#15181d" stroke="none"/>'),
+  power:V('<path d="M7 5.500a8.500 8.500 0 1 0 10 0M12 2v9"/>'),n:V('<path d="M5 15l7-7 7 7"/>'),s:V('<path d="M5 9l7 7 7-7"/>'),l:V('<path d="M15 5l-7 7 7 7"/>'),r:V('<path d="M9 5l7 7-7 7"/>'),
+  stick:V('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4" fill="#15181d"/>'),pad:V('<path d="M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4M17 8l4 4-4 4"/>'),flip:V('<path d="M4 9a8.500 8.500 0 0 1 16 0M20 15a8.500 8.500 0 0 1-16 0M20 3v6h-6M4 21v-6h6"/>')};
+for(const[id,k]of Object.entries({yU:'up',yD:'down',b2:'compass',b3:'circle',b4:'power',pU:'n',pD:'s',rL:'l',rR:'r'}))$(id).innerHTML=IC[k];
+// instructions: numbered drawing, same numbers as in the printed manual
+{const btn=(x,y,n,q)=>`<${q?'rect':'circle'} ${q?`x="${x-4.8}" y="${y-4.8}" width="9.6" height="9.6" rx="2"`:`cx="${x}" cy="${y}" r="4.9"`} fill="#fff" stroke="#8d8a83" stroke-width=".5"/>`+tag(x,y,n),
+  tag=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="3.700" fill="#15181d"/><text x="${x}" y="${y+1.700}" font-size="4.800" font-weight="600" fill="#fff" text-anchor="middle">${n}</text>`;
+const art='<rect x="70" y="-6" width="20" height="12" rx="5" fill="#fff" stroke="#8d8a83" stroke-width=".5"/><rect x="10" y="-6" width="20" height="12" rx="5" fill="#fff" stroke="#8d8a83" stroke-width=".5"/><path d="M10 6Q22-1 34 2H66Q78-1 90 6Q97 14 98 30Q101 50 98 62Q94 69 87 68Q80 66 78 56H22Q20 66 13 68Q6 69 2 62Q-1 50 2 30Q3 14 10 6Z" fill="#f1efea" stroke="#8d8a83" stroke-width=".6"/><circle cx="33" cy="41" r="16" fill="#e2dfd8"/><circle cx="67" cy="41" r="16" fill="#e2dfd8"/>'
+  +[17,83].map(x=>`<circle cx="${x}" cy="17" r="12" fill="#dcd9d2" stroke="#8d8a83" stroke-width=".5"/><circle cx="${x}" cy="17" r="6" fill="#fff" stroke="#8d8a83" stroke-width=".5"/>`).join('')+tag(17,17,1)+tag(83,17,6)
+  +'<circle cx="50" cy="22" r="6" fill="#19e05a"/>'+tag(50,22,2)+btn(33,31,3)+btn(33,51,3)+btn(23,41,4)+btn(43,41,5)+btn(57,41,7,1)+btn(77,41,7,1)+btn(67,31,8,1)+btn(67,51,8,1)+tag(80,-1.500,9);
+document.querySelectorAll('.kuva').forEach(e=>e.innerHTML=art);
+document.querySelectorAll('#ohje [data-i]').forEach(e=>e.innerHTML=IC[e.dataset.i]);
+let from;const open=e=>{from=e.currentTarget;$('ohje').hidden=false;$('ohje').scrollTop=0;$('kiinni').focus()},shut=()=>{$('ohje').hidden=true;from&&from.focus()};
+$('hFi').onclick=$('fFi').onclick=open;$('kiinni').onclick=shut;
+// the drone waits while the instructions are open
+addEventListener('keydown',e=>{if($('ohje').hidden)return;if(e.key==='Escape')shut();e.stopImmediatePropagation()},true)}
+
+/* ---------- sound ---------- */
+let ac,hum,hg,wg;
+function audio(){ if(ac||!save.sound)return; try{ac=new (self.AudioContext||self.webkitAudioContext)();hum=ac.createOscillator();hum.type='sawtooth';const f=ac.createBiquadFilter();f.frequency.value=700;hg=ac.createGain();hg.gain.value=0;hum.connect(f).connect(hg).connect(ac.destination);hum.start();const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;const ns=ac.createBufferSource(),nf=ac.createBiquadFilter();ns.buffer=nb;ns.loop=true;nf.frequency.value=420;wg=ac.createGain();wg.gain.value=0;ns.connect(nf).connect(wg).connect(ac.destination);ns.start()}catch(e){ac=null}}
+function beep(...fs){ if(!ac||!save.sound)return; fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}
+
+/* ---------- physics: fixed steps, metres and seconds ---------- */
+const BOX={x:13,z0:-22,z1:3.4,top:8}, TREES=[[-9,3.3,-12,1.9],[9.5,3.3,-16,1.9]];
+function boom(why){ if(S.crash)return; S.crash=1.5;S.crashes++;S.flip=null;S.back=false;beep(200,130);note(why,2.6)}
+function spawn(){ const l=S.les;S.x=S.z=S.vx=S.vy=S.vz=S.pit=S.rol=S.wy=0;S.psi=S.home=l.psi||0;S.y=l.air?1.4:0;S.ground=!l.air;S.crash=0;S.side=0;S.flip=null;S.armed=S.back=S.emerg=false;S.auto=0;S.pw=0;inp.th=HOVER;inp.yaw=inp.px=inp.py=0;drag.sl=drag.sr=null;
+  if(l.gates&&S.gate){const a=gateAt(l.gates[S.gate-1],S.time),b=l.gates[S.gate];S.x=clamp(a[0],-12,12);S.y=Math.max(1.4,a[1]);S.z=a[2];S.psi=Math.atan2(-(b[0]-S.x),-(b[2]-S.z))} }
+// wind: a steady push that slowly changes direction, with gusts on top. It only blows where the lesson's sticks can answer it
+const windy=()=>save.wind&&S.les&&!S.les.bias&&/[PR]/.test(S.les.axes);
+function blow(){const t=S.t,on=windy(),a=.8+Math.sin(t*.13)*1.3+Math.sin(t*.31+2)*.5;S.gust=on?.55+.25*Math.sin(t*.9)+.2*Math.sin(t*2.3+1):0;S.wx=Math.cos(a)*S.gust;S.wz=Math.sin(a)*S.gust}
+function phys(dt){
+  S.t+=dt;blow();
+  if(S.crash){S.crash-=dt;S.vy-=9.8*dt;S.y=Math.max(0,S.y+S.vy*dt);S.rol+=(S.y>0?7:0)*dt;S.spin*=.98;if(S.crash<=0)spawn();return}
+  const ax=S.les.axes, on=S.bound, has=c=>ax.includes(c);
+  const act=on&&(!S.ground||S.auto>0)&&!S.emerg;
+  S.spin+=((act?(S.ground?.6:1):0)-S.spin)*Math.min(1,dt*6);
+  // height. auto: 1 taking off, -1 landing; pushing the left stick up takes over again
+  if(S.auto&&!S.ground&&(inp.th>HOVER+.1||S.auto>0&&(S.y>.8||inp.th<HOVER-.1)))S.auto=0;
+  let ay;
+  if(!act)ay=S.ground?0:-9.8;
+  else ay=((inp.th-HOVER)*3.4-S.vy)*5;
+  if(S.auto&&act)ay=((S.auto>0?1.2:-.8)-S.vy)*5;
+  if(act&&!S.ground&&S.gust)ay+=Math.sin(S.t*1.7)*S.gust*2.2;
+  // turning
+  const fast=S.expert?1:0, flying=!S.ground&&act;
+  const wy=flying&&has('Y')?-(inp.yaw*(fast?2.6:1.5)):0, dy=flying?-(S.bias.y+S.trim.y)*.06+(has('Y')?Math.sin(S.t*1.1)*S.gust*.22:0):0;
+  S.wy+=(wy+dy-S.wy)*Math.min(1,dt*7);S.psi+=S.wy*dt;
+  // tilting: stick is read in the drone's own frame, or the compass frame
+  let px=has('R')?inp.px:0, py=has('P')?inp.py:0;
+  const moved=Math.hypot(inp.px,inp.py)>.2;
+  if(S.armed&&moved&&!S.flip){ S.armed=false;
+    if(S.y<2)note('Too low for a flip. Climb to 2 metres first.',2.2);
+    else{S.flip={t:0,side:Math.abs(inp.px)>Math.abs(inp.py),dir:Math.abs(inp.px)>Math.abs(inp.py)?Math.sign(inp.px):Math.sign(inp.py)};S.vy=1.8;beep(500,700,900)}}
+  if(S.back&&moved)S.back=false;
+  let frame=S.psi; if(S.compass)frame=S.ref;
+  if(S.back){frame=S.home;px=0;py=-.75}
+  if(S.back&&S.z>2.6)S.back=false;
+  const d=frame-S.psi, bx=px*Math.cos(d)-py*Math.sin(d), by=px*Math.sin(d)+py*Math.cos(d), m=fast?.42:.19;
+  const wr=flying?bx*m+(S.bias.r+S.trim.r)*CLICK:0, wp=flying?by*m+(S.bias.p+S.trim.p)*CLICK:0;
+  S.rol+=(wr-S.rol)*Math.min(1,dt*6);S.pit+=(wp-S.pit)*Math.min(1,dt*6);
+  const c=Math.cos(S.psi),s=Math.sin(S.psi),G=8.5,fr=Math.tan(S.pit)*G,rt=Math.tan(S.rol)*G;
+  const gust=flying&&!S.les.air&&ax!=='T'?.1:0;
+  S.vx+=(-s*fr+c*rt+gust*Math.sin(S.t*.7)+(flying&&has('R')?S.wx:0)-S.vx*.95)*dt;
+  S.vz+=(-c*fr-s*rt+gust*Math.cos(S.t*.53)+(flying&&has('P')?S.wz:0)-S.vz*.95)*dt;
+  if(S.flip){S.flip.t+=dt/.7;if(S.flip.t>=1){S.flip=null;S.flips++;S.vy=-1;beep(900)}else ay=S.flip.t<.35?2:-5}
+  S.vy+=ay*dt;
+  S.x+=S.vx*dt;S.y+=S.vy*dt;S.z+=S.vz*dt;
+  // ground
+  if(S.y<=0){ if(S.emerg&&S.vy<-1.2){S.y=.001;S.vy*=-.3;beep(180);return}
+    const hard=!S.emerg&&(S.vy<-2.3||Math.hypot(S.vx,S.vz)>2.7||S.flip);S.y=0;
+    if(!S.ground&&hard){boom('Bump! That was too fast.');S.vy=1.5;return}
+    if(!S.ground){beep(330);const q=S.les.steps[S.step].pad;if(q&&Math.hypot(S.x-q[0],S.z-q[1])>=.95)note('Almost! Take off again and land on the pad.',2.6)}
+    if(S.emerg){Object.assign(S,{emerg:false,reboot:true,model:false,tx:false,bound:false,hi:false,compass:false});paint();enter()}
+    if(S.auto<0)S.auto=0;
+    S.ground=true;if(S.vy<0)S.vy=0;S.vx*=.9;S.vz*=.9 }
+  else if(S.y>.03)S.ground=false;
+  // edges of the garden
+  const k=['x','z'],lo=[-BOX.x,BOX.z0],hi=[BOX.x,BOX.z1];
+  k.forEach((a,i)=>{if(S[a]<lo[i]||S[a]>hi[i]){S[a]=clamp(S[a],lo[i],hi[i]);S['v'+a]*=-.3;note('That is the edge. Turn back!',1.5)}});
+  if(S.y>BOX.top){S.y=BOX.top;S.vy=Math.min(0,S.vy);note('High enough! Come down a bit.',1.5)}
+  for(const t of TREES)if(Math.hypot(S.x-t[0],S.y-t[1],S.z-t[2])<t[3]+.3)boom('Oops, a tree!');
+}
+
+/* ---------- lesson engine ---------- */
+let noteT=0; function note(m,s=2){const n=$('note');n.textContent=X(m);n.hidden=false;noteT=s}
+const hintEl=h=>h&&(h[1]==='-'?$(h[0]==='L'?'sl':'sr'):$(h));
+function hint(h){document.querySelectorAll('.glow,.hint').forEach(e=>e.classList.remove('glow','hint'));const e=hintEl(h);if(!e)return;e.classList.add('glow');if(h[1]==='-'){e.classList.add('hint');e.querySelector('.arrow').style.rotate={up:0,right:90,down:180,left:270}[h.slice(2)]+'deg'}}
+const views=['you','drone']; // lessons are flown from where the pilot stands, races start behind the drone
+function begin(l){
+  Object.assign(S,{mode:'fly',les:l,step:0,crashes:0,flips:0,pops:0,expert:!!l.gates&&save.fast,view:views[l.gates?1:0],compass:false,autoT:0,hold:0,model:!l.off,tx:!l.off,bound:!l.off,hi:false,reboot:false,count:l.gates?3:0,time:0,gate:0,trim:{y:0,p:0,r:0},bias:{y:0,p:0,r:0,...l.bias}});
+  pNo();$('clock').hidden=$('big').hidden=!l.gates;$('clock').textContent=secs(0);$('big').textContent=3;if(l.gates)beep(520);$('cagain').textContent=X('Fly again');
+  spawn();$('home').hidden=$('card').hidden=true;if(l.gates)sync();$('hud').hidden=$('tx').hidden=$('keys').hidden=false;$('note').hidden=true;
+  $('sl').classList.toggle('off',!/[TY]/.test(l.axes));$('sr').classList.toggle('off',!/[PR]/.test(l.axes));
+  enter();paint();fit();cam.snap=true }
+const boot=()=>!S.model?{say:'An emergency landing switches everything off. Switch on the drone first.',act:'Switch on the drone'}:!S.tx?{say:'Now press the big round power button.',hint:'b4'}:!S.hi?{say:'Push the left stick all the way up...',hint:'L-up'}:{say:'...and all the way down again.',hint:'L-down'};
+function enter(){ const t=S.les.steps[S.step],s=S.reboot?boot():t;S.hold=0;$('say').textContent=S.les.free&&S.pops&&!S.reboot?X('Balloons popped')+': '+S.pops:X(s.say);hint(s.hint);$('act').hidden=!s.act;$('act').textContent=X(s.act||'');$('prog').hidden=!(s.hold>=.8);world.target(t);if(S.les.gates&&!S.reboot)gateText() }
+function judge(dt){
+  const l=S.les,s=l.steps[S.step];if(S.crash||S.reboot&&!s.drop)return;
+  if(l.free){world.balloons.forEach(b=>{if(b.visible&&Math.hypot(S.x-b.position.x,S.y-b.position.y,S.z-b.position.z)<.75){b.visible=false;S.pops++;beep(700,1000);world.confetti(b.position);$('say').textContent=X('Balloons popped')+': '+S.pops;b.userData.wait=6}
+    else if(!b.visible&&(b.userData.wait-=dt)<0)b.visible=true});return}
+  if(l.gates)return;
+  let ok;
+  if(s.aim){const a=Math.atan2(-(s.aim[0]-S.x),-(s.aim[2]-S.z));ok=Math.abs(wrap(S.psi-a))<.22}else ok=s.ok();
+  S.hold=ok?S.hold+dt:Math.max(0,S.hold-dt*1.5);
+  if(s.hold)$('prog').firstChild.style.width=clamp(S.hold/s.hold*100,0,100)+'%';
+  if(ok&&S.hold>=(s.hold||0)){ s.done&&s.done();if(s.ring)world.confetti({x:s.ring[0],y:s.ring[1],z:s.ring[2]});
+    if(++S.step<l.steps.length){beep(660,880);enter()}else win() } }
+const STAR='<svg viewBox="0 0 24 24" class="_"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.6l-6.4 3.7 1.6-7.1L1.8 9.4 9 8.6z"/></svg>';
+const stars=n=>[1,2,3].map(i=>STAR.replace('_',i<=n?'y':'')).join('');
+function win(){$('top').hidden=$('nick').hidden=$('cmenu').hidden=true; const i=L.indexOf(S.les),n=S.crashes===0?3:S.crashes<3?2:1;S.mode='won';hint();save.stars[i]=Math.max(save.stars[i]||0,n);store();beep(523,659,784,1046);
+  $('cstars').innerHTML=stars(n);const last=i===L.length-1;$('ctitle').textContent=X(last?'You finished flight school!':n===3?'Perfect flight!':'You did it!');$('ctext').textContent=X(S.les.end)+(last?' '+X('Read the instructions together with a grown-up before you fly the real drone.'):'');$('cnext').textContent=X(last?'Back to menu':'Next lesson');$('card').hidden=false;$('cnext').focus();world.confetti({x:S.x,y:S.y+.5,z:S.z}) }
+function home(){ S.mode='home';hint();$('home').hidden=false;$('hud').hidden=$('tx').hidden=$('keys').hidden=$('card').hidden=$('big').hidden=true;S.count=0;world.target({});
+  const n=L.findIndex((_,i)=>!save.stars[i]);$('start').textContent=n<0?X('Fly the ring course'):X('Start lesson')+' '+(n+1);$('start').onclick=()=>{audio();begin(L[n<0?8:n])};
+  $('list').innerHTML=L.map((l,i)=>`<li><button data-i="${i}"><b>${i+1}</b><span>${X(l.n)}</span><span class="stars" style="flex:none" role="img" aria-label="${save.stars[i]||0} ${X('of 3 stars')}">${stars(save.stars[i]||0)}</span></button></li>`).join('');
+  raceList();sync();
+  cam.snap=true;fit() }
+
+/* ---------- controller input ---------- */
+const drag={sl:null,sr:null}, keys=new Set();
+for(const id of['sl','sr']){const el=$(id);
+  const mv=e=>{if(drag[id]!==e.pointerId)return;const r=el.getBoundingClientRect(),R=r.width*.34;let x=(e.clientX-r.left-r.width/2)/R,y=-(e.clientY-r.top-r.height/2)/R;
+    if(id==='sl'){inp.th=clamp(y/2+.5,0,1);x=clamp(x,-1,1);inp.yaw=Math.abs(x)<.22?0:x}else{const m=Math.max(1,Math.hypot(x,y));inp.px=x/m;inp.py=y/m}};
+  el.addEventListener('pointerdown',e=>{audio();drag[id]=e.pointerId;try{el.setPointerCapture(e.pointerId)}catch(_){}mv(e);e.preventDefault()});
+  el.addEventListener('pointermove',mv);
+  const up=e=>{if(drag[id]!==e.pointerId)return;drag[id]=null;if(id==='sl'){inp.yaw=0;inp.th=HOVER}else inp.px=inp.py=0};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
+function press(el,short,long){let t=0,did;const dn=()=>{audio();did=false;clearTimeout(t);t=setTimeout(()=>{did=true;t=0;long()},650)},up=()=>{if(t){clearTimeout(t);t=0;if(!did)short()}};
+  el.addEventListener('pointerdown',dn);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>{clearTimeout(t);t=0});
+  el.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)dn()});el.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')up()});return{dn,up}}
+const live=()=>S.mode==='fly'&&S.count<=0&&(S.bound||(note('Switch everything on first.'),false));
+$('tx').addEventListener('contextmenu',e=>e.preventDefault());
+const k2=press($('b2'),()=>{if(!live())return;S.expert=!S.expert;if(S.les.gates){save.fast=S.expert;store()}beep(S.expert?900:600);note(S.expert?'Expert: faster and more direct':'Beginner: slow and gentle');paint()},
+  ()=>{if(!live())return;S.compass=!S.compass;S.ref=S.psi;S.back=false;beep(600,900);note(S.compass?'Compass on. "Forward" is now this direction.':'Compass off');paint()});
+const k3=press($('b3'),()=>{if(!live())return;if(!S.compass)return note('Hold the compass button first. Fly back needs it.',2.6);if(S.ground||S.emerg)return note('Take off first.');S.back=true;beep(900,600);note('Flying back towards you')},
+  ()=>{if(!live())return;if(!S.ground)return note('Land first, then hold the circle arrow.');S.autoT=1;note('Lights blink: auto trim is working',1.6);setTimeout(()=>{if(S.autoT!==1)return;S.autoT=2;S.trim={y:-S.bias.y,p:-S.bias.p,r:-S.bias.r};beep(700,700,1000);paint()},1500)});
+function flipBtn(){audio();if(!live()||S.emerg)return;S.armed=!S.armed;beep(500);if(S.armed)note('Now push the right stick',1.8);paint()}
+$('b9').onclick=flipBtn;
+$('b4').onclick=()=>{audio();if(S.mode!=='fly')return;if(S.bound)return note('Leave the power on while you play.');if(!S.model)return note('Stop! The drone goes on first.');S.tx=true;beep(440);paint();if(S.reboot)enter()};
+// left down arrow: a tap lands; holding it 3 seconds, or a second press while landing, stops the rotors
+let pDown=false,pT=0;
+const stop=()=>{pNo();S.emerg=true;S.back=S.armed=false;S.auto=0;S.flip=null;beep(880,660,440);note('Emergency landing! Rotors stopped.',2.4)},
+  pOn=()=>{audio();if(!live())return;if(S.auto<0&&!S.ground&&!S.crash)return stop();pDown=true;pT=0},
+  pOff=()=>{if(pDown&&pT<.6&&S.mode==='fly'&&!S.ground&&!S.emerg&&!S.crash){S.auto=-1;S.back=S.armed=false;beep(600,450);note('Landing by itself. You can still steer.',2.2)}pDown=false;S.pw=0},
+  pNo=()=>{pDown=false;S.pw=0};
+$('yD').addEventListener('pointerdown',e=>{try{$('yD').setPointerCapture(e.pointerId)}catch(_){}pOn()});
+$('yD').addEventListener('pointerup',pOff);$('yD').addEventListener('pointercancel',pNo);$('yD').addEventListener('blur',pNo);
+$('yD').addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)pOn()});$('yD').addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')pOff()});
+const takeOff=()=>{audio();if(!live()||S.crash)return;if(!S.ground)return note('The drone is already flying.');S.auto=1;beep(450,600)};
+$('yU').onclick=takeOff;
+function power(dt){
+  if(pDown){pT+=dt;S.pw=S.ground||S.crash||S.emerg?0:pT;if(S.pw>=3)stop()}
+  $('yD').style.setProperty('--p',S.pw/3*100+'%')}
+const wind=()=>{save.wind=!save.wind;store();audio();if(S.mode==='home')return home(),paint();if(S.les.gates)begin(S.les);paint();if(S.mode==='fly')note(!save.wind?'Wind is off':windy()?'Wind is on. Push gently against it!':'Wind is on, but it stays calm in this lesson.',2.4)};
+$('bWind').onclick=$('hWind').onclick=wind;
+$('act').onclick=()=>{audio();S.model=true;beep(880);if(S.reboot)enter()};
+const TN={p:['Tilt trim','back','forward'],r:['Side trim','left','right']};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{audio();if(!live())return;const a=b.dataset.t[0],n=+b.dataset.t.slice(1),v=S.trim[a]=clamp(S.trim[a]+n,-10,10);beep(n>0?760:640);note(X(TN[a][0])+': '+(v?Math.abs(v)+' '+X(TN[a][v<0?1:2]):X('middle')),1.4)});
+$('bx').onclick=()=>note('This button has no label, and the manual does not mention it.',2.4);
+function paint(){const l=S.les;if(l)$('lname').textContent=(l.free?X('Free flight'):l.gates?`${X('Race')} ${RACES.indexOf(l)+1}: ${X(l.n)}`:`${X('Lesson')} ${L.indexOf(l)+1}: ${X(l.n)}`)+(S.expert?' · '+X('Expert speed'):'')+(S.compass?' · '+X('Compass on'):'');$('led').classList.toggle('on',S.compass);$('b4').classList.toggle('on',S.tx);$('bView').lastChild.textContent=': '+X(S.view==='you'?'you':'drone');$('bSnd').lastChild.textContent=': '+X(save.sound?'on':'off');$('bSnd').classList.toggle('mute',!save.sound);$('bWind').classList.toggle('mute',!save.wind);for(const b of[$('bWind'),$('hWind')]){b.lastChild.textContent=': '+X(save.wind?'on':'off');b.setAttribute('aria-pressed',save.wind)}}
+const view=()=>{S.view=S.view==='you'?'drone':'you';views[S.les.gates?1:0]=S.view;cam.snap=true;paint()}, again=()=>begin(S.les);
+$('bMenu').onclick=home;$('bRe').onclick=again;$('bView').onclick=view;$('cagain').onclick=again;$('cmenu').onclick=home;
+$('bSnd').onclick=()=>{save.sound=!save.sound;store();audio();if(hg)hg.gain.value=wg.gain.value=0;paint()};
+$('free').onclick=()=>{audio();begin(FREE)};
+for(const b of document.querySelectorAll('.lang'))b.onclick=()=>{save.lang=save.lang==='fi'?'en':'fi';store();translate();S.mode==='home'?home():S.mode==='fly'&&enter();paint()};
+$('races').onclick=e=>{const b=e.target.closest('button');if(b){audio();begin(RACES[+b.dataset.i])}};
+$('list').onclick=e=>{const b=e.target.closest('button');if(b){audio();begin(L[+b.dataset.i])}};
+$('cnext').onclick=()=>{const A=S.les.gates?RACES:L,i=A.indexOf(S.les);i+1<A.length?begin(A[i+1]):home()};
+const FLY=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];
+addEventListener('keydown',e=>{if(S.mode!=='fly'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(FLY.includes(k)){keys.add(k);audio();e.preventDefault()}if(e.repeat)return;
+  if(k==='q')k2.dn();if(k==='e')k3.dn();if(k==='l')pOn();if(k==='t')takeOff();if(k==='n')wind();if(k==='f')flipBtn();if(k==='r')again();if(k==='v')view();if(k==='escape')home()});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='q')k2.up();if(k==='e')k3.up();if(k==='l')pOff()});
+addEventListener('blur',()=>{keys.clear();pNo()});
+const kUsed={l:false,r:false};
+function keyInput(dt){const ax=(a,b)=>(keys.has(a)?1:0)-(keys.has(b)?1:0),ease=(v,t,r)=>v+clamp(t-v,-dt*r,dt*r);
+  if(drag.sl===null){const v=ax('w','s');inp.th=ease(inp.th,HOVER+v*.5,3);inp.yaw=ease(inp.yaw,ax('d','a')*.85,5)}
+  if(drag.sr===null){inp.px=ease(inp.px,ax('arrowright','arrowleft')*.9,5);inp.py=ease(inp.py,ax('arrowup','arrowdown')*.9,5)}}
+
+/* ---------- the garden ---------- */
+const cam={snap:true,off:0};
+let world={target(){},confetti(){},balloons:[]},draw=()=>{},fit=()=>{};
+function build(){
+  const R=new T.WebGLRenderer({canvas:$('cv'),antialias:true});R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+  const sc=new T.Scene();sc.background=new T.Color(0x8fd0f5);sc.fog=new T.Fog(0xc4e8f7,38,120);
+  const C=new T.PerspectiveCamera(50,1,.05,200);
+  sc.add(new T.HemisphereLight(0xdff3ff,0x7da35a,.62));
+  const sun=new T.DirectionalLight(0xfff0cf,.72);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:22,bottom:-20,far:70});sun.target.position.set(0,0,-8);sc.add(sun,sun.target);
+  const M=(c,o)=>new T.MeshLambertMaterial({color:c,...o});
+  const add=(g,m,x,y,z,p=sc,sh=true)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=sh;p.add(o);return o};
+  const box=(a,b,c)=>new T.BoxGeometry(a,b,c),ball=(r,n=18)=>new T.SphereGeometry(r,n,Math.ceil(n*.7)),cyl=(a,b,h,n=16)=>new T.CylinderGeometry(a,b,h,n);
+  // sky dome with a soft gradient
+  const paintTex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return new T.CanvasTexture(c)};
+  const sky=paintTex(4,256,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#3f9fe6');q.addColorStop(.36,'#8fd0f5');q.addColorStop(.52,'#e2f5fb');g.fillStyle=q;g.fillRect(0,0,w,h)});
+  add(new T.SphereGeometry(150,24,16),new T.MeshBasicMaterial({map:sky,side:T.BackSide,fog:false}),0,0,0,sc,false);
+  // lawn with mowing stripes
+  const lawn=paintTex(256,256,(g,w)=>{g.fillStyle='#7cc255';g.fillRect(0,0,w,w);g.fillStyle='#8ccf62';g.fillRect(0,0,w/2,w);for(let i=0;i<900;i++){g.fillStyle=i%2?'rgba(60,120,40,.25)':'rgba(200,235,140,.3)';g.fillRect(Math.random()*w,Math.random()*w,2,5)}});
+  lawn.wrapS=lawn.wrapT=T.RepeatWrapping;lawn.repeat.set(36,36);lawn.anisotropy=8;
+  const gr=add(new T.PlaneGeometry(130,130),M(0xffffff,{map:lawn}),0,0,-10,sc,false);gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;
+  // hills, clouds
+  [[-45,-62,34,9,0x86bf77],[8,-78,46,12,0x9bcc93],[52,-60,34,10,0x8cc480],[-80,-20,30,8,0x90c787],[80,-15,30,9,0x90c787]].forEach(h=>{const o=add(ball(1,28),M(h[4]),h[0],-1,h[1],sc,false);o.scale.set(h[2],h[3],16)});
+  const cl=new T.MeshBasicMaterial({color:0xffffff,fog:false}),clouds=[];
+  [[-28,20,-70,1.3],[14,25,-80,1.7],[42,18,-62,1.1],[-60,24,-40,1.4]].forEach(c=>{const g=new T.Group();[[0,0,3],[3,-.5,2.2],[-3,-.6,2.3],[1.4,1.4,2.1]].forEach(b=>add(ball(b[2]),cl,b[0],b[1],0,g,false));g.position.set(c[0],c[1],c[2]);g.scale.set(c[3]*1.3,c[3]*.75,c[3]*.6);sc.add(g);clouds.push(g)});
+  // picket fence
+  const N=250,pk=new T.InstancedMesh(box(.2,1.15,.06),M(0xffffff),N),m4=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1);let n=0;
+  const put=(x,z,r)=>{if(n<N)pk.setMatrixAt(n++,m4.compose(new T.Vector3(x,.58,z),q.setFromAxisAngle(new T.Vector3(0,1,0),r),one))};
+  for(let x=-15;x<=15;x+=.36)put(x,-24,0);for(let z=-24;z<=6;z+=.38){put(-15,z,Math.PI/2);put(15,z,Math.PI/2)}pk.count=n;pk.castShadow=true;sc.add(pk);
+  for(const y of[.35,.85]){add(box(30,.09,.05),M(0xf1ede4),0,y,-24.05);for(const x of[-15.05,15.05])add(box(.05,.09,30),M(0xf1ede4),x,y,-9)}
+  // the house beyond the fence
+  const H=new T.Group();H.position.set(-6,0,-31);sc.add(H);add(box(11,5,6),M(0xfbe3c0),0,2.5,0,H);
+  const roof=add(cyl(.1,7.4,3.2,4),M(0xc9503c),0,6.6,0,H);roof.rotation.y=Math.PI/4;roof.scale.set(1.12,1,.72);add(box(.9,2.4,.9),M(0xa8432f),3,7.3,0,H);
+  add(box(1.4,2.7,.1),M(0x2f7fb8),0,1.35,3.05,H);for(const x of[-3.5,3.5]){add(box(2,1.6,.1),M(0xffffff),x,2.7,3.04,H);add(box(1.7,1.3,.1),M(0x9ad4ee),x,2.7,3.08,H)}
+  // trees and bushes, flowers
+  const tree=(x,z,s,c)=>{const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(s);sc.add(g);add(cyl(.2,.3,2.4),M(0x8c5a3a),0,1.2,0,g);add(ball(1.5),M(c),0,3.2,0,g);add(ball(1),M(c),1,2.8,.3,g);add(ball(1.05),M(c),-.9,2.9,.2,g);add(ball(.9),M(c),.1,4.3,0,g)};
+  TREES.forEach(t=>tree(t[0],t[2],1.05,0x3f9a4b));tree(-19,-20,1.7,0x5aad4d);tree(19,-24,1.8,0x4a9e52);tree(8,-30,1.6,0x62b356);tree(-19,-4,1.5,0x4a9e52);tree(19,-6,1.5,0x5aad4d);
+  for(let i=0;i<16;i++)add(ball(.7+(i%3)*.15,12),M(i%2?0x3f9a4b:0x58ab4f),i%2?-14:14,.35,-23+i*1.55);
+  const fl=[0xe8432e,0xffc400,0xffffff,0xf06aa8];for(let i=0;i<70;i++){const s=i%2?-1:1;add(ball(.11,8),M(fl[i%4]),s*(12.4+Math.sin(i*9)*.6),.28,-23+i*.38,sc,false)}
+  // launch pads
+  const pad=(c)=>{const g=new T.Group();const a=add(cyl(.95,1,.04,40),M(c),0,.02,0,g,false),b=add(new T.RingGeometry(.55,.68,40),new T.MeshBasicMaterial({color:0xffffff}),0,.045,0,g,false);b.rotation.x=-Math.PI/2;a.receiveShadow=true;sc.add(g);return g};
+  pad(0x2f7fb8);const pad2=pad(0xffc400);
+
+  // windsock and flying leaves show where the wind goes
+  add(cyl(.05,.06,3.1),M(0xffffff),-6.2,1.55,-10);const sock=new T.Group(),arm=new T.Group();sock.position.set(-6.2,3,-10);sock.add(arm);sc.add(sock);
+  for(let i=0;i<5;i++){const o=add(cyl(.2-i*.025,.225-i*.025,.32,14),M(i%2?0xffffff:0xe8432e,{side:T.DoubleSide}),.2+i*.32,0,0,arm);o.rotation.z=-Math.PI/2}
+  const leaves=Array.from({length:26},(_,i)=>{const o=add(new T.PlaneGeometry(.17,.09),new T.MeshLambertMaterial({color:[0xf2a51f,0xe8632e,0xf7e08a][i%3],side:T.DoubleSide}),(i*7.3)%22-11,.4+(i*1.7)%3.6,-((i*5.1)%22),sc,false);return o});
+
+  // the drone: white rotors in front and black ones at the tail like the real one, plus a red nose as a hint for beginners. Drawn about twice real size so small screens can see it
+  const D=new T.Group(),B=new T.Group();D.add(B);sc.add(D);D.scale.setScalar(1.15);B.position.y=.13;B.rotation.order='YXZ';
+  const red=new T.MeshPhongMaterial({color:0xe8432e,shininess:70,specular:0x774444}),blk=new T.MeshPhongMaterial({color:0x23272f,shininess:50,specular:0x444444}),wht=new T.MeshPhongMaterial({color:0xffffff,shininess:60});
+  const hull=add(ball(.13,24),wht,0,.01,0,B);hull.scale.set(.95,.55,1.35);
+  const nose=add(ball(.115,24),red,0,.022,-.065,B);nose.scale.set(1,.6,1.15);const tail=add(ball(.1,20),blk,0,.02,.1,B);tail.scale.set(1,.6,1);
+  for(const x of[-.042,.042]){add(ball(.03,14),wht,x,.035,-.176,B);add(ball(.016,10),blk,x,.037,-.203,B)}
+  const props=[],leds=[];
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([x,z],i)=>{const f=z<0,arm=add(box(.045,.03,.27),f?wht:blk,x*.12,.01,z*.12,B);arm.rotation.y=Math.atan2(x,z);
+    add(cyl(.032,.028,.07),f?wht:blk,x*.22,.02,z*.22,B);const gd=add(new T.TorusGeometry(.15,.009,8,40),f?wht:blk,x*.22,.05,z*.22,B);gd.rotation.x=Math.PI/2;
+    const p=new T.Group();p.position.set(x*.22,.068,z*.22);for(const r of[0,Math.PI/2])add(box(.27,.006,.028),f?wht:blk,0,0,0,p,false).rotation.y=r;
+    const disc=add(new T.CircleGeometry(.138,28),new T.MeshBasicMaterial({color:f?0xffffff:0x59616e,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}),0,.006,0,p,false);disc.rotation.x=-Math.PI/2;p.userData={disc,dir:i%3?1:-1};B.add(p);props.push(p);
+    leds.push(add(ball(.02,10),new T.MeshBasicMaterial({color:f?0xffffff:0x37e06b}),x*.22,-.022,z*.22,B,false));add(cyl(.012,.016,.08),blk,x*.1,-.09,z*.1,B)});
+  const blob=add(new T.CircleGeometry(.36,28),new T.MeshBasicMaterial({color:0x173a12,transparent:true,opacity:.35,depthWrite:false}),0,.05,0,sc,false);blob.rotation.x=-Math.PI/2;
+
+  // things to aim for
+  const hoop=new T.Group();sc.add(hoop);add(new T.TorusGeometry(1,.08,12,56),new T.MeshPhongMaterial({color:0xffc400,emissive:0x6b4a00}),0,0,0,hoop);const pole=add(cyl(.035,.035,1),M(0xffffff),0,0,0,hoop);
+  const bmat=c=>new T.MeshPhongMaterial({color:c,shininess:80,specular:0x888888});
+  const loon=c=>{const g=new T.Group();add(ball(.4,22),bmat(c),0,0,0,g).scale.y=1.15;add(new T.ConeGeometry(.07,.1,10),bmat(c),0,-.5,0,g);add(cyl(.008,.008,1.1,5),M(0xffffff),0,-1.05,0,g,false);sc.add(g);return g};
+  const aim=loon(0xe8432e);
+  const balloons=[[0,1.6,-5],[-5,2.2,-7],[5,1.4,-6],[-2,3,-11],[4,2.6,-13],[-8,1.6,-17],[1,1.8,-18],[9,2.4,-9],[-9,2.6,-4]].map((p,i)=>{const b=loon([0xe8432e,0xffc400,0x1f7ae0,0xf06aa8][i%4]);b.position.set(...p);b.userData={y:p[1],wait:0};return b});
+  // race gates: the next one is yellow, the one after it white (or red if it is the finish), the rest see-through
+  const gm=[0xffc400,0xffffff,0xe8432e,0x9fc3dd].map((c,i)=>new T.MeshPhongMaterial({color:c,emissive:[0x7a5600,0x333333,0x5a120a,0x000000][i],transparent:i===3,opacity:i===3?.35:1}));
+  const gates=Array.from({length:12},()=>{const g=new T.Group();sc.add(g);const ringM=add(new T.TorusGeometry(1.07,.075,12,48),gm[1],0,0,0,g),post=add(cyl(.04,.04,1),M(0xffffff),0,0,0,g);g.userData={ringM,post};return g});
+  // the arrow leans towards the camera and turns to where the next gate is
+  const guide=new T.Group(),sh=new T.Shape();sc.add(guide);[[0,.26],[.2,0],[.08,0],[.08,-.2],[-.08,-.2],[-.08,0],[-.2,0]].forEach((q,i)=>sh[i?'lineTo':'moveTo'](q[0],q[1]));
+  const edge=add(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:0x1d2430,side:T.DoubleSide}),0,0,-.01,guide,false),tip=add(edge.geometry,new T.MeshBasicMaterial({color:0xffc400,side:T.DoubleSide}),0,0,0,guide,false);edge.scale.setScalar(1.22);
+  const drawRace=()=>{const l=S.mode!=='home'&&S.les&&S.les.gates;guide.visible=!!l&&S.mode==='fly';gates.forEach((o,i)=>{const g=l&&l[i];o.visible=!!g&&i>=S.gate;if(!o.visible)return;const p=gateAt(g,S.time),u=o.userData;o.position.set(...p);o.rotation.y=g.turn;u.ringM.scale.setScalar(g[3]);u.ringM.material=gm[i===S.gate?0:i>S.gate+1?3:i===l.length-1?2:1];const h=Math.max(.05,p[1]-g[3]);u.post.scale.y=h;u.post.position.y=-g[3]-h/2-.06});
+    if(guide.visible&&l[S.gate]){const p=gateAt(l[S.gate],S.time),f=C.getWorldDirection(new T.Vector3()),a=Math.atan2(p[0]-S.x,-(p[2]-S.z))-Math.atan2(f.x,-f.z);guide.position.set(S.x,S.y+.72,S.z);guide.quaternion.copy(C.quaternion);guide.scale.setScalar(.8);guide.rotateX(-.7);guide.rotateZ(-a)}};
+  const band=[0,1].map(()=>{const o=add(new T.TorusGeometry(1.05,.025,8,56),new T.MeshBasicMaterial({color:0xffd23f}),0,0,0,sc,false);o.rotation.x=Math.PI/2;return o}), posts=[-1.05,1.05].map(x=>add(cyl(.025,.025,1),M(0xffffff),x,0,0));
+  const bits=[],bg=box(.09,.09,.02),bm=[0xe8432e,0xffc400,0x1f7ae0,0xf06aa8].map(c=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));
+  world={balloons,
+    target(s){hoop.visible=!!s.ring;if(s.ring){hoop.position.set(...s.ring);hoop.rotation.y=s.turn||0;pole.scale.y=s.ring[1]-1;pole.position.y=-1-(s.ring[1]-1)/2}
+      aim.visible=!!s.aim;if(s.aim){aim.position.set(...s.aim.slice(0,3));aim.children.slice(0,2).forEach(o=>o.material.color.set(s.aim[3]))}
+      pad2.visible=!!(s.pad&&s.pad[0]);if(s.pad)pad2.position.set(s.pad[0],0,s.pad[1]);
+      band.forEach((b,i)=>{b.visible=!!s.band;if(s.band)b.position.y=s.band[i]+.15});posts.forEach(p=>{p.visible=!!s.band;if(s.band){p.scale.y=s.band[1]+.2;p.position.y=p.scale.y/2}});
+      balloons.forEach(b=>b.visible=!!(S.mode==='fly'&&S.les.free))},
+    confetti(p){if(calm)return;for(let i=0;i<26;i++){const o=add(bg,bm[i%4],p.x,p.y,p.z,sc,false);o.userData={v:[(Math.random()-.5)*5,Math.random()*4+1,(Math.random()-.5)*5],t:1.5};bits.push(o)}}};
+  world.target({});
+
+  let W=0,HH=0;
+  fit=()=>{W=innerWidth;HH=innerHeight;R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setSize(W,HH,false);C.aspect=W/HH;
+    // keep the drone in the free space between the task card and the controller
+    const wide=HH<=520&&W>=560,t=$('tx').hidden?0:wide?HH*.12:$('tx').offsetHeight+30,h=$('hud').hidden?0:wide?HH*.1:$('task').getBoundingClientRect().bottom;
+    cam.off=S.mode==='home'?HH*.17:(t-h)/2;cam.free=S.mode==='home'?HH*.45:Math.max(120,HH-t-h);C.setViewOffset(W,HH,0,cam.off,W,HH)};
+  const eye=new T.Vector3(),look=new T.Vector3(),e2=new T.Vector3(),l2=new T.Vector3();let time=0;
+  draw=dt=>{time+=dt;const hm=S.mode==='home';drawRace();
+    if(hm){D.position.set(0,1.5+Math.sin(time*1.6)*.06,0);D.rotation.y=2.95+(calm?0:Math.sin(time*.5)*.35);B.rotation.set(-.05,0,Math.sin(time*1.1)*.05)}
+    else{D.position.set(S.x,S.y+.04,S.z);D.rotation.y=S.psi;const f=S.flip,a=f?f.t*Math.PI*2*f.dir:0;B.rotation.set(-S.pit-(f&&!f.side?a:0),0,-S.rol-(f&&f.side?a:0))}
+    const sp=hm?1:S.spin;props.forEach(p=>{p.rotation.y+=p.userData.dir*sp*34*dt;p.userData.disc.material.opacity=sp*.5});
+    const lit=hm||(S.model&&(S.bound?(S.les.off||S.back?Math.sin(time*5)>0:S.autoT===1?Math.sin(time*30)>0:true):Math.sin(time*22)>0));leds.forEach(l=>l.visible=lit);
+    const by=D.position.y;blob.position.set(D.position.x,.055,D.position.z);blob.scale.setScalar(1+by*.12);blob.material.opacity=clamp(.42-by*.04,.12,.42);
+    balloons.forEach((b,i)=>b.position.y=b.userData.y+Math.sin(time*1.3+i)*.08);clouds.forEach(c=>{c.position.x+=dt*.25;if(c.position.x>80)c.position.x=-80});
+    const blowing=!hm&&windy()&&S.mode==='fly',k0=1-Math.exp(-dt*3);arm.rotation.z+=((blowing?-1.1+S.gust*1.2:-1.45)-arm.rotation.z)*k0;if(blowing)sock.rotation.y+=wrap(Math.atan2(-S.wz,S.wx)+Math.sin(time*5)*.06-sock.rotation.y)*k0;
+    leaves.forEach((o,i)=>{o.visible=blowing;if(!blowing)return;const q=o.position;q.x+=S.wx*dt*6;q.z+=S.wz*dt*6;q.y+=Math.sin(time*2+i)*dt*.5;o.rotation.x+=dt*(3+i%4);o.rotation.y+=dt*2;if(q.x>13)q.x=-13;if(q.x<-13)q.x=13;if(q.z>2)q.z=-22;if(q.z<-22)q.z=2;q.y=clamp(q.y,.3,5)});
+    for(let i=bits.length;i--;){const o=bits[i],u=o.userData;u.t-=dt;u.v[1]-=6*dt;o.position.x+=u.v[0]*dt;o.position.y+=u.v[1]*dt;o.position.z+=u.v[2]*dt;o.rotation.x+=9*dt;o.rotation.y+=7*dt;if(u.t<0){sc.remove(o);bits.splice(i,1)}}
+    let fov=50;const p=D.position;
+    if(hm){e2.set(-1.5,1.55,2.1);l2.set(0,1.74,0);fov=W<HH?66:46}
+    else if(S.view==='you'){e2.set(0,1.75,5.2);l2.set(p.x*.92,Math.max(.75,p.y*.85+.12),p.z);const d=e2.distanceTo(p);fov=clamp(2*Math.atan(2.1/d*HH/cam.free*Math.max(1,.9*cam.free/W))*57.3,20,66)}
+    else{const c=Math.cos(S.psi),s=Math.sin(S.psi);e2.set(p.x+s*2.6,p.y+1,p.z+c*2.6);l2.set(p.x-s*1.5,p.y+.1,p.z-c*1.5);fov=58}
+    const k=cam.snap?1:1-Math.exp(-dt*(S.view==='you'?7:4.5));cam.snap=false;eye.lerp(e2,k);look.lerp(l2,k);C.fov+=(fov-C.fov)*k;C.position.copy(eye);C.lookAt(look);C.updateProjectionMatrix();
+    R.render(sc,C)};
+  addEventListener('resize',fit);const ro=new ResizeObserver(fit);ro.observe($('task'));ro.observe($('tx'));
+}
+
+/* ---------- main loop ---------- */
+let acc=0,last=0;
+function tick(dt){
+  if(S.mode==='fly'){keyInput(dt);power(dt);acc=Math.min(acc+dt,.1);while(acc>=1/120){acc-=1/120;if(S.count<=0)phys(1/120)}
+    if(S.les.gates)race(dt);if(S.mode!=='fly')return;
+    if(S.tx&&S.model&&!S.bound){if(inp.th>.92&&!S.hi){S.hi=true;if(S.reboot)enter()}if(S.hi&&inp.th<.08){S.bound=true;beep(880,1180);if(S.reboot){S.reboot=false;enter()}}}
+    if(S.bound&&S.ground&&!S.auto&&!S.crash&&!S.les.off&&inp.th>.7&&noteT<=0)note('Tap the left up arrow to start the rotors.',2);
+    judge(dt);$('b9').classList.toggle('on',S.armed)}
+  else if(S.mode==='won'){S.spin*=.99}
+  if(noteT>0&&(noteT-=dt)<=0)$('note').hidden=true;
+  const R=$('sl').offsetWidth*.34;$('sl').querySelector('.knob').style.transform=`translate(${inp.yaw*R}px,${(1-inp.th*2)*R}px)`;$('sr').querySelector('.knob').style.transform=`translate(${inp.px*R}px,${-inp.py*R}px)`;
+  if(hg){hg.gain.value=save.sound&&S.mode==='fly'?S.spin*.035:0;wg.gain.value=save.sound&&S.mode==='fly'?S.gust*.09:0;hum.frequency.value=90+S.spin*70+inp.th*45}}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!self.q4x.paused){if($('ohje').hidden)tick(dt);else if(hg)hg.gain.value=wg.gain.value=0;draw(dt)}requestAnimationFrame(loop)}
+connect().catch(()=>{});
+self.q4x={RACES,gateAt,X,FI,save,FREE,S,inp,L,tick,draw:d=>draw(d),begin,home,paused:false};
+let good=!!T;if(good)try{build()}catch(e){good=false;console.error(e)}
+translate();home();paint();
+if(!good){$('title').querySelector('p').textContent=X('The 3D garden could not start. Reload the page, or try another browser.');$('start').disabled=$('free').disabled=true;$('list').inert=true}
+else{
+  // stay in the same lesson when a new version of the page loads
+  const hot=self.claude&&self.claude.hot,back=d=>{if(d&&d.i!=null)begin(d.i<0?FREE:d.i>99?RACES[d.i-100]:L[d.i])};
+  if(hot){hot.snapshot&&hot.snapshot(()=>({i:S.mode==='home'?null:S.les.gates?100+RACES.indexOf(S.les):L.indexOf(S.les)}));hot.ready?hot.ready(back):back(hot.data)}
+  requestAnimationFrame(loop)}
+}
+</script>
+</body>
+</html>
