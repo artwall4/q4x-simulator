@@ -553,7 +553,7 @@ function follow(dt){const a=rec.at;if(a&&Math.hypot(S.x-a[0],S.y-a[1],S.z-a[2])>
   rec.at=S.crash||S.reboot?null:[S.x,S.y,S.z];rec.time+=dt;if(Math.abs(rec.time-S.time)>.01||rec.gates!==S.gate)rec.ok=false}
 function race(dt){ // countdown, clock and gates
   const l=S.les,g=l.gates[S.gate];
-  if(S.count>0){const a=Math.ceil(S.count);S.count-=dt;const b=Math.ceil(S.count);if(b!==a){beep(b>0?520:1040);$('big').textContent=b>0?b:X('Go!');if(b<=0)setTimeout(()=>{if(S.count<=0)$('big').hidden=true},700)}return}
+  if(S.count>0){const a=Math.ceil(S.count);S.count-=dt;const b=Math.ceil(S.count);if(S.count<=0)acc=0;if(b!==a){beep(b>0?520:1040);$('big').textContent=b>0?b:X('Go!');if(b<=0)setTimeout(()=>{if(S.count<=0)$('big').hidden=true},700)}return}
   S.time+=dt;follow(dt);$('clock').textContent=secs(S.time);
   const side=gateSide(g,S.time),p=gateAt(g,S.time);
   if(!S.crash&&!S.reboot&&side*S.side<=0&&S.side){
@@ -672,11 +672,17 @@ const BOX={x:13,z0:-22,z1:3.4,top:8}, TREES=[[-9,3.3,-12,1.9],[9.5,3.3,-16,1.9]]
 function boom(why){ if(S.crash)return; S.crash=1.5;S.crashes++;S.flip=null;S.back=false;beep(200,130);note(why,2.6)}
 function spawn(){ const l=S.les;rec.at=null;S.x=S.z=S.vx=S.vy=S.vz=S.pit=S.rol=S.wy=0;S.psi=S.home=l.psi||0;S.y=l.air?1.4:0;S.ground=!l.air;S.crash=0;S.side=0;S.flip=null;S.armed=S.back=S.emerg=false;S.auto=0;S.pw=0;inp.th=HOVER;inp.yaw=inp.px=inp.py=0;drag.sl=drag.sr=null;
   if(l.gates&&S.gate){const a=gateAt(l.gates[S.gate-1],S.time),b=l.gates[S.gate];S.x=clamp(a[0],-12,12);S.y=Math.max(1.4,a[1]);S.z=a[2];S.psi=Math.atan2(-(b[0]-S.x),-(b[2]-S.z))} }
-// wind: a steady push that slowly changes direction, with gusts on top. It only blows where the lesson's sticks can answer it
+// wind: a steady push that changes direction, with gusts on top. It only blows where the lesson's sticks can answer it.
+// In a race it follows the race's own clock, so everyone meets the same wind on the same track. Elsewhere it is random.
 const windy=()=>save.wind&&S.les&&!S.les.bias&&/[PR]/.test(S.les.axes);
-function blow(){const t=S.t,on=windy(),a=.8+Math.sin(t*.13)*1.3+Math.sin(t*.31+2)*.5;S.gust=on?.55+.25*Math.sin(t*.9)+.2*Math.sin(t*2.3+1):0;S.wx=Math.cos(a)*S.gust;S.wz=Math.sin(a)*S.gust}
+const air={dir:0,str:.5,toDir:0,toStr:.5,left:0};
+function blow(dt){const t=S.t;let a,g;
+  if(S.les.gates){a=.8+Math.sin(t*.13)*1.3+Math.sin(t*.31+2)*.5;g=.55+.25*Math.sin(t*.9)+.2*Math.sin(t*2.3+1)}
+  else{if((air.left-=dt)<=0){air.left=1+Math.random()*4;air.toStr=.1+Math.random()*.9;air.toDir=air.dir+(Math.random()-.5)*(Math.random()<.25?5:2)}
+    air.dir+=(air.toDir-air.dir)*dt*.8;air.str+=(air.toStr-air.str)*dt*1.5;a=air.dir;g=air.str}
+  S.gust=windy()?g:0;S.wx=Math.cos(a)*S.gust;S.wz=Math.sin(a)*S.gust}
 function phys(dt){
-  S.t+=dt;blow();
+  S.t+=dt;blow(dt);
   if(S.crash){S.crash-=dt;S.vy-=9.8*dt;S.y=Math.max(0,S.y+S.vy*dt);S.rol+=(S.y>0?7:0)*dt;S.spin*=.98;if(S.crash<=0)spawn();return}
   const ax=S.les.axes, on=S.bound, has=c=>ax.includes(c);
   const act=on&&(!S.ground||S.auto>0)&&!S.emerg;
@@ -736,7 +742,9 @@ const views=['you','drone']; // lessons are flown from where the pilot stands, r
 function begin(l){
   Object.assign(S,{mode:'fly',les:l,step:0,crashes:0,flips:0,pops:0,expert:!!l.gates&&save.fast,view:views[l.gates?1:0],compass:false,autoT:0,hold:0,model:!l.off,tx:!l.off,bound:!l.off,hi:false,reboot:false,count:l.gates?3:0,time:0,gate:0,trim:{y:0,p:0,r:0},bias:{y:0,p:0,r:0,...l.bias}});
   pNo();$('clock').hidden=$('big').hidden=!l.gates;$('clock').textContent=secs(0);$('big').textContent=3;if(l.gates)beep(520);$('cagain').textContent=X('Fly again');
-  record();spawn();$('home').hidden=$('card').hidden=true;if(l.gates)sync();$('hud').hidden=$('tx').hidden=$('keys').hidden=false;$('note').hidden=true;
+  // each track starts at its own point of the wind pattern
+  if(l.gates)S.t=RACES.indexOf(l)*37;else{air.dir=Math.random()*6.283;air.str=.1+Math.random()*.6;air.left=0}
+  blow(0);record();spawn();$('home').hidden=$('card').hidden=true;if(l.gates)sync();$('hud').hidden=$('tx').hidden=$('keys').hidden=false;$('note').hidden=true;
   $('sl').classList.toggle('off',!/[TY]/.test(l.axes));$('sr').classList.toggle('off',!/[PR]/.test(l.axes));
   enter();paint();fit();cam.snap=true }
 const boot=()=>!S.model?{say:'An emergency landing switches everything off. Switch on the drone first.',act:'Switch on the drone'}:!S.tx?{say:'Now press the big round power button.',hint:'b4'}:!S.hi?{say:'Push the left stick all the way up...',hint:'L-up'}:{say:'...and all the way down again.',hint:'L-down'};
