@@ -533,7 +533,7 @@ RACES.forEach(l=>{Object.assign(l,{axes:'TPRY',air:true,steps:[{say:'Fly through
   const g=l.gates;g.forEach((q,i)=>{const a=g[i-1]||[0,0,0],b=g[i+1]||q;q.turn=Math.atan2(b[0]-a[0],b[2]-a[2])})}); // each gate faces along the track
 const gateAt=(g,t)=>{const m=(g[4]||0)*Math.sin(t*1.1);return[g[0]+m*Math.cos(g.turn),g[1],g[2]-m*Math.sin(g.turn)]};
 const gateSide=(g,t)=>{const p=gateAt(g,t);return(S.x-p[0])*Math.sin(g.turn)+(S.z-p[2])*Math.cos(g.turn)};
-const secs=t=>t.toFixed(1).replace('.',save.lang==='fi'?',':'.')+' s';
+const secs=t=>t.toFixed(2).replace('.',save.lang==='fi'?',':'.')+' s';
 const bestKey=l=>RACES.indexOf(l)+(save.wind?'w':''); // times flown in wind are kept apart
 const medalOf=(l,t)=>t<=l.gold?3:t<=l.silver?2:1;
 const medal=n=>`<svg class="medal" viewBox="0 0 30 34" aria-hidden="true"><path d="M8 1h6l3 10h-6zM22 1h-6l-3 10h6z" fill="${n?'#1f7ae0':'#e4e0d8'}"/><circle cx="15" cy="21" r="11" fill="${['#e4e0d8','#c98146','#b9c0ca','#f2b400'][n]}"/><circle cx="15" cy="21" r="7.500" fill="none" stroke="#fff" stroke-width="1.500" opacity=".75"/></svg>`;
@@ -544,7 +544,7 @@ function race(dt){ // countdown, clock and gates
   const side=gateSide(g,S.time),p=gateAt(g,S.time);
   if(!S.crash&&!S.reboot&&side*S.side<=0&&S.side){
     if(Math.hypot(S.x-p[0],S.y-p[1],S.z-p[2])<g[3]){world.confetti({x:p[0],y:p[1],z:p[2]});S.gate++;
-      if(S.gate>=l.gates.length)return raceWon();
+      if(S.gate>=l.gates.length){S.time-=dt*side/(side-S.side);$('clock').textContent=secs(S.time);return raceWon()} // the moment of crossing, between two frames
       beep(660,880);gateText();S.side=gateSide(l.gates[S.gate],S.time);return}
     if(Math.hypot(S.x-p[0],S.z-p[2])<4)note('Missed the gate! Turn back.',1.6)}
   S.side=side }
@@ -605,7 +605,7 @@ async function connect(){sync();const c=self.claude;if(!c||!c.use)return;
       if(own){for(const k in save.top)save.top[k]=save.top[k].filter(q=>{const o=(own[k]||[]).find(o=>o.t===q.t);if(q.sent&&o)q.n=o.n;return o||!q.sent});store()}
       if(Object.values(save.top).flat().some(q=>!q.sent))send()}
     raceList()},()=>{shared=canSave=false;others={};raceList()})}
-function raceWon(){const l=S.les,k=bestKey(l),own=save.top[k]=save.top[k]||[],t=Math.round(S.time*10)/10,m=medalOf(l,t),old=(topOf(k)[0]||{}).t,rec=old==null||t<old,mine={n:save.name,t};S.mode='won';
+function raceWon(){const l=S.les,k=bestKey(l),own=save.top[k]=save.top[k]||[],t=Math.round(S.time*100)/100,m=medalOf(l,t),old=(topOf(k)[0]||{}).t,rec=old==null||t<old,mine={n:save.name,t};S.mode='won';
   let i=own.findIndex(q=>t<q.t);own.splice(i<0?own.length:i,0,mine);own.length=Math.min(3,own.length);send();
   const top=topOf(k),at=top.indexOf(mine);store();beep(523,659,784,1046);
   $('top').hidden=false;$('top').innerHTML=top.map((q,i)=>`<li${q===mine?' class="new"':''}><b>${i+1}</b>${q===mine?`<input id="who" maxlength="12" autocomplete="off" spellcheck="false" aria-label="${X('Nickname')}" placeholder="${X('Nickname')}" value="${esc(q.n)}">`:`<span>${esc(q.n)||'–'}</span>`}<span>${secs(q.t)}</span></li>`).join('');
