@@ -8,6 +8,8 @@ Keyboard: W/S up and down, A/D turn, arrows fly, Q compass button, E circle arro
 
 The on-screen controller is drawn from photos of the real JAMARA Q4X one. Functions follow its printed manual; the 3-second emergency stop was added from use of the real drone.
 
+Races can be flown against a robot drone with four levels. `plan()` works out its flight before the start and `botTime()` sets its finishing times. It ignores the wind, cannot be bumped into and never enters the top three.
+
 
 ## Top three
 

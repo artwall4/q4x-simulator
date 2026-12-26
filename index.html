@@ -121,6 +121,9 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1;font-weight:600}
 #nick{margin:8px 0 0}
 #top input{font:inherit;font-size:max(16px,1em);width:100%;min-height:40px;border:2px solid #b08a1e;border-radius:10px;padding:0 10px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
 #top input:focus-visible{outline:3px solid #0a63c9}
+#bots{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#bots h3,#bots p{width:100%;margin:0}#bots h3{font-size:18px;font-weight:600}
+#bots button{min-height:48px;padding:0 14px;border-radius:14px;font-size:16px;background:var(--shell);box-shadow:0 3px 0 var(--shell-d)}#bots button[aria-pressed=true]{background:#bfe6ff}
+#rival{font-size:15px;line-height:1.3;color:#1a5fb0;font-variant-numeric:tabular-nums}
 #clock{font-size:clamp(26px,5vw,36px);line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
 #big{position:fixed;left:0;right:0;top:32%;text-align:center;font-size:min(22vw,24vh,150px);line-height:1;font-weight:600;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;pointer-events:none}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:4px 24px;padding:0;margin:0;list-style:none}
@@ -144,7 +147,7 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1;font-weight:600}
   <div id="bar">
     <button id="bMenu">Menu</button><button id="bRe">Restart</button><button id="bWind" aria-pressed="false">Wind<span>: off</span></button><button id="bView">View<span>: you</span></button><button id="bSnd">Sound<span>: on</span></button>
   </div>
-  <div id="task" aria-live="polite"><h2 id="lname"></h2><p id="clock" hidden aria-hidden="true"></p><p id="say"></p><button id="act" hidden></button><div id="prog" hidden><i></i></div><button id="airBtn" hidden aria-label="Wind settings" aria-expanded="false" aria-controls="air"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.300 2.300 0 1 1-2.300 2.300"/></svg></button><div id="air" hidden><div role="group" aria-label="Wind"><button id="wDn" aria-label="Less wind">−</button><p><span>Wind</span><b id="wNo"></b></p><button id="wUp" aria-label="More wind">+</button></div><div role="group" aria-label="Gusts"><button id="gDn" aria-label="Fewer gusts">−</button><p><span>Gusts</span><b id="gNo"></b></p><button id="gUp" aria-label="More gusts">+</button></div></div><button id="fFi" aria-label="Instructions">?</button></div>
+  <div id="task" aria-live="polite"><h2 id="lname"></h2><p id="clock" hidden aria-hidden="true"></p><p id="rival" hidden aria-hidden="true"></p><p id="say"></p><button id="act" hidden></button><div id="prog" hidden><i></i></div><button id="airBtn" hidden aria-label="Wind settings" aria-expanded="false" aria-controls="air"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.300 2.300 0 1 1-2.300 2.300"/></svg></button><div id="air" hidden><div role="group" aria-label="Wind"><button id="wDn" aria-label="Less wind">−</button><p><span>Wind</span><b id="wNo"></b></p><button id="wUp" aria-label="More wind">+</button></div><div role="group" aria-label="Gusts"><button id="gDn" aria-label="Fewer gusts">−</button><p><span>Gusts</span><b id="gNo"></b></p><button id="gUp" aria-label="More gusts">+</button></div></div><button id="fFi" aria-label="Instructions">?</button></div>
   <div id="note" hidden></div>
 </div>
 <div id="big" hidden aria-live="assertive"></div>
@@ -174,7 +177,8 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1;font-weight:600}
   <div id="sheet"><div>
     <div class="go"><button class="main" id="start">Start lesson 1</button><button class="alt" id="free">Free flight</button><button class="alt" id="hFi">Instructions</button><button class="alt" id="hWind" aria-pressed="false">Wind<span>: off</span></button></div>
     <section><h2>Lessons</h2><ol id="list" class="list"></ol></section>
-    <section><h2>Races</h2><p>Fly through the gates in the right order, as fast as you can. Every track is harder than the one before.</p><p id="share"></p><ol id="races" class="list"></ol></section>
+    <section><h2>Races</h2><p>Fly through the gates in the right order, as fast as you can. Every track is harder than the one before.</p>
+      <div id="bots" role="group" aria-label="Race against a robot"><h3>Race against a robot</h3><button data-b="0">No robot</button><button data-b="1">Easy</button><button data-b="2">Medium</button><button data-b="3">Hard</button><button data-b="4">Champion</button><p>The robot is the blue drone. You cannot bump into it.</p></div><p id="share"></p><ol id="races" class="list"></ol></section>
     <p class="fine">The controller is drawn from the real JAMARA Q4X one, and its functions come from the printed manual. The flying feel is an approximation, so start gently with the real drone. This is an unofficial practice game.</p>
   </div></div>
 </main>
@@ -224,7 +228,7 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1;font-weight:600}
 const $=i=>document.getElementById(i), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), T=self.THREE;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY='q4x-school';
-let save={stars:{},sound:true,wind:false,top:{},name:'',fast:false,air:{w:2,g:1},airOpen:false};
+let save={stars:{},sound:true,wind:false,top:{},name:'',fast:false,air:{w:2,g:1},airOpen:false,bot:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 /* ---------- Finnish. The English text is the key; a text without a translation stays English ---------- */
 const FI={
@@ -246,6 +250,21 @@ const FI={
   "Gold medal!": "Kultamitali!",
   "Your time": "Aikasi",
   "A new record!": "Uusi ennätys!",
+  "Race against a robot": "Kilpaile robottia vastaan",
+  "No robot": "Ei robottia",
+  "Easy": "Helppo",
+  "Medium": "Keskitaso",
+  "Hard": "Vaikea",
+  "Champion": "Mestari",
+  "The robot is the blue drone. You cannot bump into it.": "Robotti on sininen kopteri. Siihen ei voi törmätä.",
+  "Robot": "Robotti",
+  "you are ahead": "sinä johdat",
+  "the robot is ahead": "robotti johtaa",
+  "in the finish": "maalissa",
+  "The robot reached the finish. Fly on to finish too!": "Robotti pääsi maaliin. Lennä sinäkin loppuun!",
+  "You beat the robot by": "Voitit robotin! Ero oli",
+  "The robot won by": "Robotti voitti. Ero oli",
+  "A tie with the robot!": "Tasapeli robotin kanssa!",
   "You made the top 3!": "Pääsit kolmen parhaan joukkoon!",
   "Top 3 needs": "Kolmen parhaan joukkoon vaaditaan",
   "This time does not count": "Tätä aikaa ei lasketa",
@@ -562,10 +581,39 @@ let rec={};
 const record=()=>{rec={at:null,gates:S.gate,time:S.time,ok:true}};
 function follow(dt){const a=rec.at;if(a&&Math.hypot(S.x-a[0],S.y-a[1],S.z-a[2])>10*(dt+.02))rec.ok=false;
   rec.at=S.crash||S.reboot?null:[S.x,S.y,S.z];rec.time+=dt;if(Math.abs(rec.time-S.time)>.01||rec.gates!==S.gate)rec.ok=false}
+// The robot opponent. Its whole flight is worked out before the start: a smooth curve through the gates, slower in
+// bends, timed to finish at a time that suits the level. It never touches the player's drone, clock or top three.
+const bot={on:false};
+const botTime=l=>[0,l.silver*1.1,(l.gold+l.silver)/2,l.gold,l.gold*.5][save.bot];
+function plan(l){bot.on=!!(l.gates&&botTime(l));bot.t=bot.wait=0;bot.i=1;bot.gate=0;$('rival').hidden=!bot.on;if(!bot.on)return;
+  const g=l.gates,T=bot.T=Math.round(botTime(l)*(.97+Math.random()*.06)*100)/100,N=30;let when=g.map((_,i)=>T*(i+1)/g.length);
+  for(let round=0;round<12;round++){ // moving gates: aim where each one will be when the robot gets there
+    const k=[[.75,1.4,-.5],...g.map((q,i)=>{const p=gateAt(q,when[i]);return[p[0]+.3*Math.cos(q.turn),p[1],p[2]-.3*Math.sin(q.turn)]})];
+    const gap=k.map((a,i)=>i?Math.hypot(a[0]-k[i-1][0],a[1]-k[i-1][1],a[2]-k[i-1][2]):0);
+    const dir=k.map((a,i)=>{const p=k[i-1]||a,n=k[i+1]||a,m=Math.hypot(n[0]-p[0],n[1]-p[1],n[2]-p[2])||1,len=i?Math.min(gap[i],gap[i+1]||gap[i]):gap[1];return n.map((v,j)=>(v-p[j])/m*len)});
+    const P=[k[0]];for(let i=1;i<k.length;i++)for(let n=1;n<=N;n++){const u=n/N,u2=u*u,u3=u2*u;P.push([0,1,2].map(j=>(2*u3-3*u2+1)*k[i-1][j]+(u3-2*u2+u)*dir[i-1][j]+(3*u2-2*u3)*k[i][j]+(u3-u2)*dir[i][j]))}
+    const at=[0];let far=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],c=P[i+1]||b,d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);far+=d;
+      const bend=c===b?0:Math.abs(wrap(Math.atan2(c[0]-b[0],c[2]-b[2])-Math.atan2(b[0]-a[0],b[2]-a[2])))/Math.max(d,.02);at.push(at[i-1]+d*(1+Math.min(bend,2)*.6+2*Math.exp(-far)))}
+    // keep the gate times that this curve was drawn for, and fit each stretch between them
+    bot.P=P;bot.when=when;bot.at=at.map((v,i)=>{const n=Math.max(0,Math.ceil(i/N)-1),a=at[n*N],b=at[(n+1)*N],from=n?when[n-1]:0;return from+(when[n]-from)*(v-a)/(b-a)});
+    when=when.map((v,i)=>(v+T*at[(i+1)*N]/at[at.length-1])/2)}
+  Object.assign(bot,{x:.75,y:1.4,z:-.5,psi:0,rol:0,pit:0})}
+function fly(dt){ // move the robot along its curve
+  if(!bot.on||S.count>0)return;bot.t+=dt;const {P,at,t}=bot;while(bot.i<P.length-1&&at[bot.i]<t)bot.i++;
+  const i=bot.i,a=P[i-1],b=P[i],late=Math.max(0,t-bot.T),u=clamp((t-at[i-1])/(at[i]-at[i-1]),0,1),d=Math.hypot(b[0]-a[0],b[2]-a[2])||1,out=late?1-Math.exp(-2*late):0;
+  bot.x=a[0]+(b[0]-a[0])*u+(b[0]-a[0])/d*out;bot.y=a[1]+(b[1]-a[1])*u;bot.z=a[2]+(b[2]-a[2])*u+(b[2]-a[2])/d*out;
+  const k=1-Math.exp(-dt*7),turn=wrap(Math.atan2(-(b[0]-a[0]),-(b[2]-a[2]))-bot.psi),v=late?0:d/(at[i]-at[i-1]);bot.psi+=turn*k;bot.rol+=(clamp(-turn*v*.35,-.6,.6)-bot.rol)*k;bot.pit+=(Math.min(.4,v*.09)-bot.pit)*k;
+  if(S.mode!=='fly')return;
+  const n=S.les.gates.length,was=bot.gate;while(bot.gate<n&&bot.when[bot.gate]<=t)bot.gate++;
+  if(bot.gate===n&&was<n)note('The robot reached the finish. Fly on to finish too!',3);
+  if((bot.wait-=dt)>0&&was===bot.gate)return;bot.wait=.3;rival()}
+function rival(){const g=S.les.gates,q=g[S.gate],p=q&&gateAt(q,S.time),off=o=>Math.hypot(o.x-p[0],o.y-p[1],o.z-p[2]),lead=S.gate!==bot.gate?S.gate>bot.gate:!p||off(S)<=off(bot);
+  $('rival').textContent=X('Robot')+(bot.gate>=g.length?': '+X('in the finish')+' '+secs(bot.T):` ${bot.gate}/${g.length}`+(S.time>.5?' · '+X(lead?'you are ahead':'the robot is ahead'):''))}
+const versus=t=>{const d=Math.round((bot.T-t)*100)/100;return !bot.on?'':d?X(d>0?'You beat the robot by':'The robot won by')+' '+secs(Math.abs(d))+'. ':X('A tie with the robot!')+' '};
 function race(dt){ // countdown, clock and gates
   const l=S.les,g=l.gates[S.gate];
   if(S.count>0){const a=Math.ceil(S.count);S.count-=dt;const b=Math.ceil(S.count);if(S.count<=0)acc=0;if(b!==a){beep(b>0?520:1040);$('big').textContent=b>0?b:X('Go!');if(b<=0)setTimeout(()=>{if(S.count<=0)$('big').hidden=true},700)}return}
-  S.time+=dt;follow(dt);$('clock').textContent=secs(S.time);
+  S.time+=dt;fly(dt);follow(dt);$('clock').textContent=secs(S.time);
   const side=gateSide(g,S.time),p=gateAt(g,S.time);
   if(!S.crash&&!S.reboot&&side*S.side<=0&&S.side){
     if(Math.hypot(S.x-p[0],S.y-p[1],S.z-p[2])<g[3]){world.confetti({x:p[0],y:p[1],z:p[2]});S.gate++;rec.gates++;
@@ -650,7 +698,7 @@ function raceWon(){const l=S.les,k=bestKey(l),own=save.top[k]=save.top[k]||[],t=
   $('top').hidden=false;$('top').innerHTML=top.map((q,i)=>`<li${q===mine?' class="new"':''}><b>${i+1}</b>${q===mine?`<input id="who" maxlength="12" autocomplete="off" spellcheck="false" aria-label="${X('Nickname')}" placeholder="${X('Nickname')}" value="${esc(q.n)}">`:`<span>${esc(q.n)||'–'}</span>`}<span>${secs(q.t)}</span></li>`).join('');
   const w=$('who');$('nick').hidden=!w||!canSave;$('nick').textContent=X('Use a nickname, not your real name. Others can see it.');if(w){w.oninput=()=>{const v=w.value.trim(),ok=nameOk(v);mine.n=save.name=ok?v:'';mine.sent=0;$('nick').hidden=ok&&!canSave;$('nick').textContent=X(ok?'Use a nickname, not your real name. Others can see it.':'Choose another nickname. Use letters and numbers, and nothing rude.');store();send()};w.onkeydown=e=>{if(e.key==='Enter')$('cnext').focus(),e.preventDefault()}}
   $('cstars').innerHTML=medal(m);$('ctitle').textContent=X(['','Bronze medal!','Silver medal!','Gold medal!'][m]);
-  $('ctext').textContent=X('Your time')+': '+secs(t)+'. '+(best?X('A new record!'):at>=0?X('You made the top 3!'):X('Top 3 needs')+' '+secs(top[2].t)+'.')+(m<3?' '+X(m===2?'Gold needs':'Silver needs')+' '+secs(m===2?l.gold:l.silver)+'.':'')+(m<3&&!S.expert?' '+X('Tap the compass button for expert speed.'):'');
+  $('ctext').textContent=versus(t)+X('Your time')+': '+secs(t)+'. '+(best?X('A new record!'):at>=0?X('You made the top 3!'):X('Top 3 needs')+' '+secs(top[2].t)+'.')+(m<3?' '+X(m===2?'Gold needs':'Silver needs')+' '+secs(m===2?l.gold:l.silver)+'.':'')+(m<3&&!S.expert?' '+X('Tap the compass button for expert speed.'):'');
   $('card').hidden=false;$('cnext').focus()}
 
 const V=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
@@ -764,7 +812,7 @@ function begin(l){
   pNo();$('clock').hidden=$('big').hidden=!l.gates;$('clock').textContent=secs(0);$('big').textContent=3;if(l.gates)beep(520);$('cagain').textContent=X('Fly again');
   // each track starts at its own point of the wind pattern
   if(l.gates)S.t=RACES.indexOf(l)*37;else{air.dir=Math.random()*6.283;air.str=l.free?FORCE[setAir().w]:.1+Math.random()*.6;air.left=air.amp=0;air.wait=1+Math.random()*2}
-  blow(0);record();spawn();$('home').hidden=$('card').hidden=true;if(l.gates)sync();$('hud').hidden=$('tx').hidden=$('keys').hidden=false;$('note').hidden=true;
+  blow(0);record();spawn();plan(l);if(bot.on)rival();$('home').hidden=$('card').hidden=true;if(l.gates)sync();$('hud').hidden=$('tx').hidden=$('keys').hidden=false;$('note').hidden=true;
   $('sl').classList.toggle('off',!/[TY]/.test(l.axes));$('sr').classList.toggle('off',!/[PR]/.test(l.axes));
   enter();paint();fit();cam.snap=true }
 const boot=()=>!S.model?{say:'An emergency landing switches everything off. Switch on the drone first.',act:'Switch on the drone'}:!S.tx?{say:'Now press the big round power button.',hint:'b4'}:!S.hi?{say:'Push the left stick all the way up...',hint:'L-up'}:{say:'...and all the way down again.',hint:'L-down'};
@@ -835,6 +883,9 @@ function power(dt){
   $('yD').style.setProperty('--p',S.pw/3*100+'%')}
 const wind=()=>{save.wind=!save.wind;store();audio();if(S.mode==='home')return home(),paint();if(S.les.gates)begin(S.les);paint();if(S.mode==='fly')note(!save.wind?'Wind is off':windy()?'Wind is on. Push gently against it!':'Wind is on, but it stays calm in this lesson.',2.4)};
 $('bWind').onclick=$('hWind').onclick=wind;
+const bots=()=>document.querySelectorAll('#bots button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.b===save.bot));
+if(![0,1,2,3,4].includes(save.bot))save.bot=0;bots();
+document.querySelectorAll('#bots button').forEach(b=>b.onclick=()=>{audio();save.bot=+b.dataset.b;store();bots();beep(520+save.bot*90)});
 $('act').onclick=()=>{audio();S.model=true;beep(880);if(S.reboot)enter()};
 const TN={p:['Tilt trim','back','forward'],r:['Side trim','left','right']};
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{audio();if(!live())return;const a=b.dataset.t[0],n=+b.dataset.t.slice(1),v=S.trim[a]=clamp(S.trim[a]+n,-10,10);beep(n>0?760:640);note(X(TN[a][0])+': '+(v?Math.abs(v)+' '+X(TN[a][v<0?1:2]):X('middle')),1.4)});
@@ -923,6 +974,17 @@ function build(){
     leds.push(add(ball(.02,10),new T.MeshBasicMaterial({color:f?0xffffff:0x37e06b}),x*.22,-.022,z*.22,B,false));add(cyl(.012,.016,.08),blk,x*.1,-.09,z*.1,B)});
   const blob=add(new T.CircleGeometry(.36,28),new T.MeshBasicMaterial({color:0x173a12,transparent:true,opacity:.35,depthWrite:false}),0,.05,0,sc,false);blob.rotation.x=-Math.PI/2;
 
+  // the robot opponent: the same drone in blue
+  const uds=props.map(p=>{const u=p.userData;p.userData={};return u}),RD=D.clone();props.forEach((p,i)=>p.userData=uds[i]);sc.add(RD);
+  const mine=[],its=[],skin=new Map();D.traverse(o=>mine.push(o));RD.traverse(o=>its.push(o));const twin=o=>its[mine.indexOf(o)],RB=twin(B);
+  its.forEach(o=>{if(!o.material)return;const m=o.material;if(!skin.has(m)){const c=m.clone();if(m===red)c.color.set(0x1f7ae0);if(m===wht)c.color.set(0x9fd0ff);if(m===blk)c.color.set(0x123a7a);skin.set(m,c)}o.material=skin.get(m)});
+  const spins=props.map((p,i)=>[twin(p),uds[i].dir]),solid=[red,wht,blk].map(m=>skin.get(m)),rblob=blob.clone();rblob.material=blob.material.clone();sc.add(rblob);
+  its.forEach(o=>{if(o.material&&!solid.includes(o.material)&&o.material.opacity===0)o.material.opacity=.45});
+  const drawBot=dt=>{const on=bot.on&&S.mode!=='home'&&!!S.les.gates;RD.visible=rblob.visible=on;if(!on)return;
+    RD.position.set(bot.x,bot.y+.04,bot.z);RD.rotation.y=bot.psi;RB.rotation.set(-bot.pit,0,-bot.rol);spins.forEach(([p,d])=>p.rotation.y+=d*34*dt);
+    const near=Math.min(Math.hypot(bot.x-S.x,bot.y-S.y,bot.z-S.z),RD.position.distanceTo(C.position)-.6)<.9;solid.forEach(m=>{if(m.transparent!==near){m.transparent=near;m.needsUpdate=true}m.opacity=near?.35:1}); // see-through when close, so it never hides the player's drone
+    rblob.position.set(bot.x,.053,bot.z);rblob.scale.setScalar(1+bot.y*.12);rblob.material.opacity=clamp(.42-bot.y*.04,.12,.42)};
+
   // things to aim for
   const hoop=new T.Group();sc.add(hoop);add(new T.TorusGeometry(1,.08,12,56),new T.MeshPhongMaterial({color:0xffc400,emissive:0x6b4a00}),0,0,0,hoop);const pole=add(cyl(.035,.035,1),M(0xffffff),0,0,0,hoop);
   const bmat=c=>new T.MeshPhongMaterial({color:c,shininess:80,specular:0x888888});
@@ -954,7 +1016,7 @@ function build(){
     const wide=HH<=520&&W>=560,t=$('tx').hidden?0:wide?HH*.12:$('tx').offsetHeight+30,h=$('hud').hidden?0:wide?HH*.1:$('task').getBoundingClientRect().bottom;
     cam.off=S.mode==='home'?HH*.17:(t-h)/2;cam.free=S.mode==='home'?HH*.45:Math.max(120,HH-t-h);C.setViewOffset(W,HH,0,cam.off,W,HH)};
   const eye=new T.Vector3(),look=new T.Vector3(),e2=new T.Vector3(),l2=new T.Vector3();let time=0;
-  draw=dt=>{time+=dt;const hm=S.mode==='home';drawRace();
+  draw=dt=>{time+=dt;const hm=S.mode==='home';drawRace();drawBot(dt);
     if(hm){D.position.set(0,1.5+Math.sin(time*1.6)*.06,0);D.rotation.y=2.95+(calm?0:Math.sin(time*.5)*.35);B.rotation.set(-.05,0,Math.sin(time*1.1)*.05)}
     else{D.position.set(S.x,S.y+.04,S.z);D.rotation.y=S.psi;const f=S.flip,a=f?f.t*Math.PI*2*f.dir:0;B.rotation.set(-S.pit-(f&&!f.side?a:0),0,-S.rol-(f&&f.side?a:0))}
     const sp=hm?1:S.spin;props.forEach(p=>{p.rotation.y+=p.userData.dir*sp*34*dt;p.userData.disc.material.opacity=sp*.5});
@@ -981,7 +1043,7 @@ function tick(dt){
     if(S.tx&&S.model&&!S.bound){if(inp.th>.92&&!S.hi){S.hi=true;if(S.reboot)enter()}if(S.hi&&inp.th<.08){S.bound=true;beep(880,1180);if(S.reboot){S.reboot=false;enter()}}}
     if(S.bound&&S.ground&&!S.auto&&!S.crash&&!S.les.off&&inp.th>.7&&noteT<=0)note('Tap the left up arrow to start the rotors.',2);
     judge(dt);$('b9').classList.toggle('on',S.armed)}
-  else if(S.mode==='won'){S.spin*=.99}
+  else if(S.mode==='won'){S.spin*=.99;fly(dt)}
   if(noteT>0&&(noteT-=dt)<=0)$('note').hidden=true;
   const R=$('sl').offsetWidth*.34;$('sl').querySelector('.knob').style.transform=`translate(${inp.yaw*R}px,${(1-inp.th*2)*R}px)`;$('sr').querySelector('.knob').style.transform=`translate(${inp.px*R}px,${-inp.py*R}px)`;
   if(hg){hg.gain.value=save.sound&&S.mode==='fly'?S.spin*.035:0;wg.gain.value=save.sound&&S.mode==='fly'?S.gust*.09:0;hum.frequency.value=90+S.spin*70+inp.th*45}}
