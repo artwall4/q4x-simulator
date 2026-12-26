@@ -717,16 +717,17 @@ function phys(dt){
   const fast=S.expert?1:0, flying=!S.ground&&act;
   const wy=flying&&has('Y')?-(inp.yaw*(fast?2.6:1.5)):0, dy=flying?-(S.bias.y+S.trim.y)*.06+(has('Y')?Math.sin(S.t*1.1)*S.gust*.22:0):0;
   S.wy+=(wy+dy-S.wy)*Math.min(1,dt*7);S.psi+=S.wy*dt;
+  // with the compass the lean keeps its direction over the ground while the drone spins, so the path stays straight
+  if(S.compass||S.back){const e=S.wy*dt,a=S.rol,b=S.pit;S.rol=a*Math.cos(e)+b*Math.sin(e);S.pit=b*Math.cos(e)-a*Math.sin(e)}
   // tilting: stick is read in the drone's own frame, or the compass frame
   let px=has('R')?inp.px:0, py=has('P')?inp.py:0;
   const moved=Math.hypot(inp.px,inp.py)>.2;
   if(S.armed&&moved&&!S.flip){ S.armed=false;
     if(S.y<2)note('Too low for a flip. Climb to 2 metres first.',2.2);
-    else{S.flip={t:0,side:Math.abs(inp.px)>Math.abs(inp.py),dir:Math.abs(inp.px)>Math.abs(inp.py)?Math.sign(inp.px):Math.sign(inp.py)};S.vy=1.8;beep(500,700,900)}}
+    else{const e=S.compass?S.ref-S.psi:0,x=inp.px*Math.cos(e)-inp.py*Math.sin(e),y=inp.px*Math.sin(e)+inp.py*Math.cos(e),side=Math.abs(x)>Math.abs(y);S.flip={t:0,side,dir:Math.sign(side?x:y)};S.vy=1.8;beep(500,700,900)}}
   if(S.back&&moved)S.back=false;
   let frame=S.psi; if(S.compass)frame=S.ref;
   if(S.back){frame=S.home;px=0;py=-.75}
-  if(S.back&&S.z>2.6)S.back=false;
   const d=frame-S.psi, bx=px*Math.cos(d)-py*Math.sin(d), by=px*Math.sin(d)+py*Math.cos(d), m=fast?.42:.19;
   const wr=flying?bx*m+(S.bias.r+S.trim.r)*CLICK:0, wp=flying?by*m+(S.bias.p+S.trim.p)*CLICK:0;
   S.rol+=(wr-S.rol)*Math.min(1,dt*6);S.pit+=(wp-S.pit)*Math.min(1,dt*6);
@@ -748,7 +749,7 @@ function phys(dt){
   else if(S.y>.03)S.ground=false;
   // edges of the garden
   const k=['x','z'],lo=[-BOX.x,BOX.z0],hi=[BOX.x,BOX.z1];
-  k.forEach((a,i)=>{if(S[a]<lo[i]||S[a]>hi[i]){S[a]=clamp(S[a],lo[i],hi[i]);S['v'+a]*=-.3;note('That is the edge. Turn back!',1.5)}});
+  k.forEach((a,i)=>{if(S[a]<lo[i]||S[a]>hi[i]){S[a]=clamp(S[a],lo[i],hi[i]);S['v'+a]*=-.3;note(S.back?'Here it comes. Touch the right stick to stop it.':'That is the edge. Turn back!',1.5)}});
   if(S.y>BOX.top){S.y=BOX.top;S.vy=Math.min(0,S.vy);note('High enough! Come down a bit.',1.5)}
   for(const t of TREES)if(Math.hypot(S.x-t[0],S.y-t[1],S.z-t[2])<t[3]+.3)boom('Oops, a tree!');
 }
