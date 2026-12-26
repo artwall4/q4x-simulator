@@ -34,6 +34,7 @@ h1,h2,h3,p{margin:0}
 #act{background:var(--coral);color:#fff;min-height:44px;padding:0 20px;border-radius:12px;margin-top:8px;font-size:18px}
 #prog{height:8px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
 #prog i{display:block;height:100%;width:0;background:var(--coral)}
+#airBtn{position:absolute;left:7px;top:7px;width:44px;height:44px;border-radius:50%;background:var(--shell);padding:0;display:grid;place-items:center}#airBtn[aria-expanded=true]{background:#bfe6ff}#airBtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #air{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px -48px 0}#air div{display:flex;align-items:center;justify-content:space-between;background:var(--shell);border-radius:12px}
 #air button{width:44px;height:44px;padding:0;border-radius:12px;background:#bfe6ff;font-size:24px;font-weight:600;line-height:1;flex:none}#air button:disabled{background:none;color:var(--soft);opacity:.5}
 #air p{line-height:1.15;font-size:14px;margin:0}#air b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
@@ -74,7 +75,7 @@ h1,h2,h3,p{margin:0}
 @keyframes pulse{to{outline-offset:8px}}
 #keys{display:none;position:fixed;bottom:12px;font-size:14px;background:var(--paper);border-radius:12px;padding:8px 12px;line-height:1.5}
 @media(hover:hover) and (min-width:1100px){#keys{display:block;left:16px;max-width:180px}}
-@media(max-height:520px) and (min-width:560px){:root{--s:min(41vh,23vw);--b:42px}#hud{padding:6px 10px}#bar{max-width:none}#bar button{padding:0 10px;font-size:15px}#bar span{display:none}#bWind{margin-left:auto}#task{position:absolute;top:6px;left:166px;right:248px;width:auto;max-width:none;padding:5px 54px 5px 12px}#say{font-size:16px}#air{position:absolute;top:calc(100% + 6px);left:-50px;right:-50px;margin:0}#air div{background:var(--paper);box-shadow:0 2px 10px rgba(20,50,80,.22)}#task:has(#air:not([hidden])){min-height:56px;padding-top:15px}#hud:has(#air:not([hidden])) #note{margin-top:106px}#task h2{display:none}#note{margin-top:52px}
+@media(max-height:520px) and (min-width:560px){:root{--s:min(41vh,23vw);--b:42px}#hud{padding:6px 10px}#bar{max-width:none}#bar button{padding:0 10px;font-size:15px}#bar span{display:none}#bWind{margin-left:auto}#task{position:absolute;top:6px;left:166px;right:248px;width:auto;max-width:none;padding:5px 54px 5px 12px}#say{font-size:16px}#air{position:absolute;top:calc(100% + 6px);left:-50px;right:-50px;margin:0}#air div{background:var(--paper);box-shadow:0 2px 10px rgba(20,50,80,.22)}#task:has(#airBtn:not([hidden])){min-height:56px;padding:15px 54px 5px}#hud:has(#air:not([hidden])) #note{margin-top:106px}#task h2{display:none}#note{margin-top:52px}
  #tx{width:100%;left:0;margin:0;height:calc(var(--s) + 20px)}#body{display:none}.stick{top:auto;bottom:12px}#sl{left:12px}#sr{right:12px}.clu{top:auto;bottom:12px}#cl{left:calc(var(--s) + 22px)}#cr{left:auto;right:calc(var(--s) + 22px)}
  #b4{width:46px;height:46px;left:calc(50% - 23px);top:auto;bottom:14px}#led{left:calc(50% - 4px);top:auto;bottom:70px}.sh{top:auto;bottom:calc(var(--s) + 24px);border-radius:16px;padding:0;z-index:1}#bx{left:calc(var(--s)/2 - 24px)}#b9{right:calc(var(--s)/2 - 24px)}}
 
@@ -143,7 +144,7 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1;font-weight:600}
   <div id="bar">
     <button id="bMenu">Menu</button><button id="bRe">Restart</button><button id="bWind" aria-pressed="false">Wind<span>: off</span></button><button id="bView">View<span>: you</span></button><button id="bSnd">Sound<span>: on</span></button>
   </div>
-  <div id="task" aria-live="polite"><h2 id="lname"></h2><p id="clock" hidden aria-hidden="true"></p><p id="say"></p><button id="act" hidden></button><div id="prog" hidden><i></i></div><div id="air" hidden><div role="group" aria-label="Wind"><button id="wDn" aria-label="Less wind">−</button><p><span>Wind</span><b id="wNo"></b></p><button id="wUp" aria-label="More wind">+</button></div><div role="group" aria-label="Gusts"><button id="gDn" aria-label="Fewer gusts">−</button><p><span>Gusts</span><b id="gNo"></b></p><button id="gUp" aria-label="More gusts">+</button></div></div><button id="fFi" aria-label="Instructions">?</button></div>
+  <div id="task" aria-live="polite"><h2 id="lname"></h2><p id="clock" hidden aria-hidden="true"></p><p id="say"></p><button id="act" hidden></button><div id="prog" hidden><i></i></div><button id="airBtn" hidden aria-label="Wind settings" aria-expanded="false" aria-controls="air"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.300 2.300 0 1 1-2.300 2.300"/></svg></button><div id="air" hidden><div role="group" aria-label="Wind"><button id="wDn" aria-label="Less wind">−</button><p><span>Wind</span><b id="wNo"></b></p><button id="wUp" aria-label="More wind">+</button></div><div role="group" aria-label="Gusts"><button id="gDn" aria-label="Fewer gusts">−</button><p><span>Gusts</span><b id="gNo"></b></p><button id="gUp" aria-label="More gusts">+</button></div></div><button id="fFi" aria-label="Instructions">?</button></div>
   <div id="note" hidden></div>
 </div>
 <div id="big" hidden aria-live="assertive"></div>
@@ -223,7 +224,7 @@ h1{font-size:clamp(38px,7vw,68px);line-height:1;font-weight:600}
 const $=i=>document.getElementById(i), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), T=self.THREE;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY='q4x-school';
-let save={stars:{},sound:true,wind:false,top:{},name:'',fast:false,air:{w:2,g:1}};
+let save={stars:{},sound:true,wind:false,top:{},name:'',fast:false,air:{w:2,g:1},airOpen:false};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 /* ---------- Finnish. The English text is the key; a text without a translation stays English ---------- */
 const FI={
@@ -265,6 +266,7 @@ const FI={
   "Restart": "Alusta",
   "Wind": "Tuuli",
   "Gusts": "Puuskat",
+  "Wind settings": "Tuulen säädöt",
   "Less wind": "Vähemmän tuulta",
   "More wind": "Lisää tuulta",
   "Fewer gusts": "Vähemmän puuskia",
@@ -837,7 +839,8 @@ const TN={p:['Tilt trim','back','forward'],r:['Side trim','left','right']};
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{audio();if(!live())return;const a=b.dataset.t[0],n=+b.dataset.t.slice(1),v=S.trim[a]=clamp(S.trim[a]+n,-10,10);beep(n>0?760:640);note(X(TN[a][0])+': '+(v?Math.abs(v)+' '+X(TN[a][v<0?1:2]):X('middle')),1.4)});
 $('bx').onclick=()=>note('This button has no label, and the manual does not mention it.',2.4);
 function paint(){const l=S.les;if(l)$('lname').textContent=(l.free?X('Free flight'):l.gates?`${X('Race')} ${RACES.indexOf(l)+1}: ${X(l.n)}`:`${X('Lesson')} ${L.indexOf(l)+1}: ${X(l.n)}`)+(S.expert?' · '+X('Expert speed'):'')+(S.compass?' · '+X('Compass on'):'');$('led').classList.toggle('on',S.compass);$('b4').classList.toggle('on',S.tx);$('bView').lastChild.textContent=': '+X(S.view==='you'?'you':'drone');$('bSnd').lastChild.textContent=': '+X(save.sound?'on':'off');$('bSnd').classList.toggle('mute',!save.sound);$('bWind').classList.toggle('mute',!save.wind);for(const b of[$('bWind'),$('hWind')]){b.lastChild.textContent=': '+X(save.wind?'on':'off');b.setAttribute('aria-pressed',save.wind)}
-  $('air').hidden=!(l&&l.free&&save.wind);const a=setAir();$('wNo').textContent=a.w+'/5';$('gNo').textContent=a.g+'/5';$('wDn').disabled=a.w<=1;$('wUp').disabled=a.w>=5;$('gDn').disabled=a.g<=0;$('gUp').disabled=a.g>=5}
+  const can=!!(l&&l.free&&save.wind);$('airBtn').hidden=!can;$('air').hidden=!can||!save.airOpen;$('airBtn').setAttribute('aria-expanded',!$('air').hidden);const a=setAir();$('wNo').textContent=a.w+'/5';$('gNo').textContent=a.g+'/5';$('wDn').disabled=a.w<=1;$('wUp').disabled=a.w>=5;$('gDn').disabled=a.g<=0;$('gUp').disabled=a.g>=5}
+$('airBtn').onclick=()=>{save.airOpen=!save.airOpen;store();audio();paint()};
 for(const [id,k,n] of [['wDn','w',-1],['wUp','w',1],['gDn','g',-1],['gUp','g',1]])$(id).onclick=()=>{const a=setAir();a[k]=clamp(a[k]+n,k==='w'?1:0,5);air.left=0;if(k==='g')air.wait=Math.min(air.wait,1);store();audio();beep(n>0?760:640);paint();
   if(n>0&&!S.expert&&a.w+a.g>5)note('Strong wind! Tap the compass button for expert speed.',2.6)};
 const view=()=>{S.view=S.view==='you'?'drone':'you';views[S.les.gates?1:0]=S.view;cam.snap=true;paint()}, again=()=>begin(S.les);
